@@ -90,10 +90,10 @@ class AnalysisPage(ttk.Frame):
         micro_count = sum(r.modality.value == "micro" for r in selected)
         macro_count = sum(r.modality.value == "macro" for r in selected)
         self.summary.set(
-            f"Selected images: {len(selected)}\\nMicro images: {micro_count}\\n"
-            f"Macro images: {macro_count}\\n\\n"
-            f"Micro filters: {', '.join(filters['micro']) or 'None'}\\n"
-            f"Macro filters: {', '.join(filters['macro']) or 'None'}\\n\\n"
+            f"Selected images: {len(selected)}\nMicro images: {micro_count}\n"
+            f"Macro images: {macro_count}\n\n"
+            f"Micro filters: {', '.join(filters['micro']) or 'None'}\n"
+            f"Macro filters: {', '.join(filters['macro']) or 'None'}\n\n"
             f"Output: {self.output_dir.get() or 'Not selected'}"
         )
         self.state.output_dir = self.output_dir.get()
