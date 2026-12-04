@@ -1,137 +1,69 @@
 import tkinter as tk
 from tkinter import ttk, filedialog
+from pathlib import Path
 
 
 class SettingsPanel(ttk.LabelFrame):
+    """Reusable dataset source selector."""
 
     def __init__(self, parent):
-        super().__init__(
-            parent,
-            text="Processing settings",
-            padding=15,
-        )
-
-        self.input_dir = tk.StringVar()
-        self.config_path = tk.StringVar()
-        self.output_dir = tk.StringVar()
-        self.experiment = tk.StringVar(
-            value="gabor_lbp_v001"
-        )
-        self.recursive = tk.BooleanVar(value=True)
-
+        super().__init__(parent, text="Dataset source", padding=14)
+        self.excel_path = tk.StringVar()
+        self.images_root = tk.StringVar()
         self._build()
 
     def _build(self):
-
         self.columnconfigure(1, weight=1)
 
-        # Input directory
-        ttk.Label(
-            self,
-            text="Input dataset:",
-        ).grid(row=0, column=0, sticky="w", pady=5)
-
-        ttk.Entry(
-            self,
-            textvariable=self.input_dir,
-        ).grid(row=0, column=1, sticky="ew", padx=8)
-
-        ttk.Button(
-            self,
-            text="Browse",
-            command=self._browse_input,
-        ).grid(row=0, column=2)
-
-        # Configuration
-        ttk.Label(
-            self,
-            text="Filter configuration:",
-        ).grid(row=1, column=0, sticky="w", pady=5)
-
-        ttk.Entry(
-            self,
-            textvariable=self.config_path,
-        ).grid(row=1, column=1, sticky="ew", padx=8)
-
-        ttk.Button(
-            self,
-            text="Browse",
-            command=self._browse_config,
-        ).grid(row=1, column=2)
-
-        # Output directory
-        ttk.Label(
-            self,
-            text="Output directory:",
-        ).grid(row=2, column=0, sticky="w", pady=5)
-
-        ttk.Entry(
-            self,
-            textvariable=self.output_dir,
-        ).grid(row=2, column=1, sticky="ew", padx=8)
-
-        ttk.Button(
-            self,
-            text="Browse",
-            command=self._browse_output,
-        ).grid(row=2, column=2)
-
-        # Experiment
-        ttk.Label(
-            self,
-            text="Experiment name:",
-        ).grid(row=3, column=0, sticky="w", pady=5)
-
-        ttk.Entry(
-            self,
-            textvariable=self.experiment,
-        ).grid(row=3, column=1, sticky="ew", padx=8)
-
-        # Recursive
-        ttk.Checkbutton(
-            self,
-            text="Include subdirectories",
-            variable=self.recursive,
-        ).grid(
-            row=4,
-            column=1,
-            sticky="w",
-            pady=(10, 0),
+        ttk.Label(self, text="Excel workbook").grid(
+            row=0, column=0, sticky="w", pady=5
+        )
+        ttk.Entry(self, textvariable=self.excel_path).grid(
+            row=0, column=1, sticky="ew", padx=8
+        )
+        ttk.Button(self, text="Browse…", command=self._browse_excel).grid(
+            row=0, column=2
         )
 
-    def _browse_input(self):
-        path = filedialog.askdirectory(
-            title="Select input dataset"
+        ttk.Label(self, text="Image source root").grid(
+            row=1, column=0, sticky="w", pady=5
+        )
+        ttk.Entry(self, textvariable=self.images_root).grid(
+            row=1, column=1, sticky="ew", padx=8
+        )
+        ttk.Button(self, text="Browse…", command=self._browse_images).grid(
+            row=1, column=2
         )
 
-        if path:
-            self.input_dir.set(path)
+        ttk.Label(
+            self,
+            text="Choose the root used to resolve dossier / sous_dossier / nom_image.",
+            foreground="gray",
+        ).grid(row=2, column=1, sticky="w", pady=(4, 0))
 
-    def _browse_config(self):
+    def _browse_excel(self):
         path = filedialog.askopenfilename(
-            title="Select filter configuration",
-            filetypes=[
-                ("YAML files", "*.yaml *.yml"),
-                ("All files", "*.*"),
-            ],
+            title="Select dataset workbook",
+            filetypes=[("Excel workbooks", "*.xlsx *.xls"), ("All files", "*.*")],
         )
-
         if path:
-            self.config_path.set(path)
+            self.excel_path.set(path)
+            parent = Path(path).parent
+            # Suggest common layouts, without overriding an explicit choice.
+            if not self.images_root.get():
+                for candidate in (parent / "Images", parent / "images",
+                                  parent / "raw", parent / "Raw"):
+                    if candidate.is_dir():
+                        self.images_root.set(str(candidate))
+                        break
 
-    def _browse_output(self):
-        path = filedialog.askdirectory(
-            title="Select output directory"
-        )
-
+    def _browse_images(self):
+        path = filedialog.askdirectory(title="Select image source root")
         if path:
-            self.output_dir.set(path)
+            self.images_root.set(path)
 
     def get_settings(self):
         return {
-            "input_dir": self.input_dir.get().strip(),
-            "config_path": self.config_path.get().strip(),
-            "output_dir": self.output_dir.get().strip(),
-            "experiment": self.experiment.get().strip(),
-            "recursive": self.recursive.get(),
+            "excel_path": self.excel_path.get().strip(),
+            "images_root": self.images_root.get().strip(),
         }

@@ -1,335 +1,87 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
-from pathlib import Path
-from threading import Thread
-from queue import Queue, Empty
+from tkinter import ttk
 
-from core import process_directory
-
-from ui.settings_panel import SettingsPanel
+from ui.app_state import AppState
 from ui.log_panel import LogPanel
+from ui.pages.dataset_page import DatasetPage
+from ui.pages.browse_page import BrowsePage
+from ui.pages.filters_page import FiltersPage
+from ui.pages.analysis_page import AnalysisPage
 
 
 class MainWindow:
-
     def __init__(self, root):
-
         self.root = root
         self.root.title("Nacre Desktop")
-        self.root.geometry("850x700")
-        self.root.minsize(700, 600)
+        self.root.geometry("1120x820")
+        self.root.minsize(900, 650)
 
-        self.events = Queue()
-        self.processing = False
-
+        self.state = AppState()
         self._build()
-        self._poll_events()
-
-        self.log.write("Nacre Desktop initialized.")
-        self.log.write("Ready.")
 
     def _build(self):
+        outer = ttk.Frame(self.root, padding=14)
+        outer.pack(fill="both", expand=True)
 
-        container = ttk.Frame(
-            self.root,
-            padding=20,
-        )
-        container.pack(fill="both", expand=True)
-
-        # Header
-        header = ttk.Frame(container)
-        header.pack(fill="x", pady=(0, 20))
-
+        header = ttk.Frame(outer)
+        header.pack(fill="x", pady=(0, 10))
+        ttk.Label(header, text="NACRE", font=("Arial", 23, "bold")).pack(side="left")
         ttk.Label(
-            header,
-            text="NACRE",
-            font=("Arial", 24, "bold"),
-        ).pack(anchor="w")
+            header, text="Image preprocessing and texture analysis",
+            foreground="gray",
+        ).pack(side="left", padx=14, pady=(7, 0))
 
-        ttk.Label(
-            header,
-            text="Image preprocessing and texture analysis",
-            font=("Arial", 10),
-        ).pack(anchor="w")
+        self.notebook = ttk.Notebook(outer)
+        self.notebook.pack(fill="both", expand=True)
 
-        # Settings
-        self.settings = SettingsPanel(container)
-        self.settings.pack(fill="x", pady=(0, 15))
+        self.log = LogPanel(outer, height=6)
+        self.log.pack(fill="x", pady=(10, 0))
 
-        # Progress
-        progress_frame = ttk.LabelFrame(
-            container,
-            text="Processing",
-            padding=15,
+        self.dataset_page = DatasetPage(
+            self.notebook, self.state, self.log, self._dataset_loaded
         )
-        progress_frame.pack(fill="x", pady=(0, 15))
-
-        self.status_var = tk.StringVar(
-            value="Ready"
+        self.browse_page = BrowsePage(
+            self.notebook, self.state, self.log, self._selection_changed
+        )
+        self.filters_page = FiltersPage(self.notebook, self.state, self.log)
+        self.analysis_page = AnalysisPage(
+            self.notebook, self.state, self.log,
+            self.filters_page.get_configuration,
         )
 
-        self.progress_var = tk.DoubleVar(
-            value=0
-        )
+        self.notebook.add(self.dataset_page, text="  1 · Dataset  ")
+        self.notebook.add(self.browse_page, text="  2 · Browse  ")
+        self.notebook.add(self.filters_page, text="  3 · Filters  ")
+        self.notebook.add(self.analysis_page, text="  4 · Analysis  ")
 
-        ttk.Label(
-            progress_frame,
-            textvariable=self.status_var,
-        ).pack(anchor="w", pady=(0, 8))
+        self.notebook.bind("<<NotebookTabChanged>>", self._tab_changed)
 
-        self.progress = ttk.Progressbar(
-            progress_frame,
-            variable=self.progress_var,
-            maximum=100,
-            mode="determinate",
-        )
+        self.log.write("Nacre Desktop initialized.")
+        self.log.write("Load a dataset to populate the catalogue.")
+        self._poll()
 
-        self.progress.pack(fill="x")
+    def _dataset_loaded(self):
+        self.browse_page.set_dataset()
+        self.notebook.select(self.browse_page)
+        self.log.write("Catalogue is ready.")
 
-        self.counter_var = tk.StringVar(
-            value="0 / 0 images"
-        )
+    def _selection_changed(self):
+        self.analysis_page.refresh()
 
-        ttk.Label(
-            progress_frame,
-            textvariable=self.counter_var,
-        ).pack(anchor="e", pady=(5, 0))
+    def _tab_changed(self, _event=None):
+        current = self.notebook.index(self.notebook.select())
+        if current == 2:
+            try:
+                self.filters_page.persist_configuration()
+            except (ValueError, TypeError) as exc:
+                self.log.write(f"Filter parameter issue: {exc}", "WARNING")
+        elif current == 3:
+            try:
+                self.analysis_page.refresh()
+            except (ValueError, TypeError) as exc:
+                self.log.write(f"Could not refresh analysis review: {exc}", "WARNING")
 
-        # Controls
-        controls = ttk.Frame(container)
-        controls.pack(fill="x", pady=(0, 15))
-
-        self.start_button = ttk.Button(
-            controls,
-            text="Start processing",
-            command=self.start_processing,
-        )
-        self.start_button.pack(side="left")
-
-        self.clear_button = ttk.Button(
-            controls,
-            text="Clear log",
-            command=self.clear_log,
-        )
-        self.clear_button.pack(side="right")
-
-        # Log
-        self.log = LogPanel(container)
-        self.log.pack(fill="both", expand=True)
-
-    def start_processing(self):
-
-        if self.processing:
-            return
-
-        settings = self.settings.get_settings()
-
-        # Validate settings
-        if not settings["input_dir"]:
-            messagebox.showerror(
-                "Missing input",
-                "Please select an input directory.",
-            )
-            return
-
-        if not settings["config_path"]:
-            messagebox.showerror(
-                "Missing configuration",
-                "Please select a YAML configuration.",
-            )
-            return
-
-        if not settings["output_dir"]:
-            messagebox.showerror(
-                "Missing output",
-                "Please select an output directory.",
-            )
-            return
-
-        if not settings["experiment"]:
-            messagebox.showerror(
-                "Missing experiment name",
-                "Please enter an experiment name.",
-            )
-            return
-
-        input_dir = Path(settings["input_dir"])
-        config_path = Path(settings["config_path"])
-
-        if not input_dir.is_dir():
-            messagebox.showerror(
-                "Invalid input",
-                "The selected input directory does not exist.",
-            )
-            return
-
-        if not config_path.is_file():
-            messagebox.showerror(
-                "Invalid configuration",
-                "The selected configuration file does not exist.",
-            )
-            return
-
-        self.processing = True
-        self.start_button.configure(state="disabled")
-
-        self.progress_var.set(0)
-        self.counter_var.set("0 / 0 images")
-        self.status_var.set("Starting processing...")
-
-        self.log.write("Starting dataset processing.")
-
-        worker = Thread(
-            target=self._processing_worker,
-            args=(settings,),
-            daemon=True,
-        )
-
-        worker.start()
-
-    def _processing_worker(self, settings):
-
-        def progress_callback(
-            completed,
-            total,
-            image_path,
-            status,
-        ):
-            self.events.put((
-                "progress",
-                completed,
-                total,
-                image_path,
-                status,
-            ))
-
-        try:
-
-            result = process_directory(
-                input_dir=settings["input_dir"],
-                config_path=settings["config_path"],
-                output_dir=settings["output_dir"],
-                experiment=settings["experiment"],
-                recursive=settings["recursive"],
-                progress_callback=progress_callback,
-            )
-
-            self.events.put((
-                "complete",
-                result,
-            ))
-
-        except Exception as exc:
-
-            self.events.put((
-                "fatal_error",
-                str(exc),
-            ))
-
-    def _poll_events(self):
-
-        try:
-
-            while True:
-
-                event = self.events.get_nowait()
-                event_type = event[0]
-
-                if event_type == "progress":
-
-                    _, completed, total, image_path, status = event
-
-                    percentage = (
-                        completed / total * 100
-                        if total else 0
-                    )
-
-                    self.progress_var.set(percentage)
-
-                    self.counter_var.set(
-                        f"{completed} / {total} images"
-                    )
-
-                    self.status_var.set(
-                        f"Processing: {image_path.name}"
-                    )
-
-                    level = (
-                        "INFO" if status == "success"
-                        else "ERROR"
-                    )
-
-                    self.log.write(
-                        f"{image_path.name}: {status}",
-                        level,
-                    )
-
-                elif event_type == "complete":
-
-                    _, result = event
-
-                    self.processing = False
-                    self.start_button.configure(
-                        state="normal"
-                    )
-
-                    self.progress_var.set(100)
-
-                    self.status_var.set(
-                        "Processing completed."
-                    )
-
-                    self.log.write(
-                        "Processing finished."
-                    )
-
-                    self.log.write(
-                        f"Total: {result['total']}"
-                    )
-
-                    self.log.write(
-                        f"Processed: {result['processed']}"
-                    )
-
-                    self.log.write(
-                        f"Failed: {result['failed']}"
-                    )
-
-                    if result["failed"]:
-                        self.status_var.set(
-                            "Completed with errors."
-                        )
-
-                elif event_type == "fatal_error":
-
-                    _, error = event
-
-                    self.processing = False
-                    self.start_button.configure(
-                        state="normal"
-                    )
-
-                    self.status_var.set(
-                        "Processing failed."
-                    )
-
-                    self.log.write(
-                        error,
-                        "ERROR",
-                    )
-
-                    messagebox.showerror(
-                        "Processing error",
-                        error,
-                    )
-
-        except Empty:
-            pass
-
-        self.root.after(
-            100,
-            self._poll_events,
-        )
-
-    def clear_log(self):
-        self.log.clear()
+    def _poll(self):
+        self.dataset_page.poll()
+        self.analysis_page.poll()
+        self.root.after(100, self._poll)
