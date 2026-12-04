@@ -1,8 +1,8 @@
 from pathlib import Path
 import yaml
 
-from src.filters.gabor import GaborFilter
-from src.filters.lbp import LBPFilter
+from ..filters.gabor import GaborFilter
+from ..filters.lbp import LBPFilter
 
 
 def load_config(config_path: str | Path) -> dict:
