@@ -4,7 +4,7 @@ from pathlib import Path
 from threading import Thread
 from queue import Queue, Empty
 
-from core import MicroImagePipeline, MacroSeriesPipeline
+from core import DatasetExporter
 from core.filters.gabor import GaborFilter
 from core.filters.lbp import LBPFilter
 from core.filters.structure_tensor import StructureTensorFilter
@@ -27,7 +27,10 @@ def build_micro_filters(configuration):
             filter_class = MICRO_FILTERS[display_name]
         except KeyError as exc:
             raise ValueError(f"Unknown micro filter: {display_name}") from exc
-        filters.append(filter_class(**params))
+        storage_dtype = params.pop("storage_dtype", "uint8")
+        image_filter = filter_class(**params)
+        image_filter.storage_dtype = storage_dtype
+        filters.append(image_filter)
     return filters
 
 
@@ -59,18 +62,31 @@ class AnalysisPage(ttk.Frame):
         ttk.Checkbutton(
             self, text="Save PNG previews (optional; disabled by default)",
             variable=self.save_png,
-        ).pack(anchor="w", pady=(0, 10))
+        ).pack(anchor="w", pady=(0, 8))
+
+        worker_frame = ttk.Frame(self)
+        worker_frame.pack(anchor="w", pady=(0, 10))
+        ttk.Label(worker_frame, text="Parallel workers:").pack(side="left")
+        self.max_workers = tk.IntVar(value=4)
+        ttk.Spinbox(
+            worker_frame, from_=1, to=16, width=5,
+            textvariable=self.max_workers,
+        ).pack(side="left", padx=(8, 6))
+        ttk.Label(
+            worker_frame, text="(4 is a conservative starting point)",
+            foreground="gray",
+        ).pack(side="left")
 
         self.progress = tk.StringVar(value="Ready.")
         ttk.Label(self, textvariable=self.progress).pack(anchor="w", pady=(0, 8))
-        self.run_button = ttk.Button(self, text="Run selected pipelines",
+        self.run_button = ttk.Button(self, text="Export training dataset",
                                      command=self.run_analysis)
         self.run_button.pack(anchor="w")
         ttk.Label(
             self,
-            text=("Micro images are processed independently. Macro images are grouped "
-                  "into complete multi-angle series. Macro algorithms are not yet "
-                  "implemented, so macro selections are reported but not processed."),
+            text=("Export creates a self-contained micro training dataset: NPZ feature "
+                  "archives, taxonomy labels, manifest, filter configuration and README. "
+                  "Macro export is not implemented yet."),
             wraplength=850, foreground="gray",
         ).pack(anchor="w", pady=(12, 0))
 
@@ -120,54 +136,79 @@ class AnalysisPage(ttk.Frame):
             messagebox.showerror("Filter configuration", str(exc))
             return
 
+        lossy_filters = [
+            f"{image_filter.name}: {image_filter.storage_dtype}"
+            for image_filter in micro_filters
+            if image_filter.name.lower() != "lbp"
+            and getattr(image_filter, "storage_dtype", "float32") in ("uint8", "float16")
+        ]
+        if lossy_filters:
+            warning = (
+                "Some feature maps will be stored with reduced precision:\n\n"
+                + "\n".join(lossy_filters)
+                + "\n\nuint8 uses per-channel quantization; float16 rounds "
+                  "to a lower-precision floating-point representation. Both are "
+                  "lossy. The filter calculations themselves remain float32.\n\n"
+                  "Continue with this export?"
+            )
+            if not messagebox.askyesno("Reduced storage precision", warning, icon="warning"):
+                return
+
         micro_records = [r for r in selected if r.modality.value == "micro"]
         macro_records = [r for r in selected if r.modality.value == "macro"]
         if not micro_filters and micro_records:
             messagebox.showwarning("No micro filters", "Enable at least one micro filter.")
             return
-        if config["macro"] and macro_records:
+        if macro_records:
             messagebox.showwarning(
-                "Macro filters unavailable",
-                "The selected macro entries are placeholders. No macro algorithms "
-                "are implemented yet; they cannot be executed.",
+                "Macro images not included",
+                f"{len(macro_records)} selected macro images will not be exported. "
+                "The current training-dataset exporter supports micro images only. "
+                "Select micro images to create this dataset.",
             )
-            return
         if not micro_records:
             messagebox.showinfo(
-                "Macro processing unavailable",
-                "Macro series infrastructure is present, but no macro algorithms "
-                "are implemented yet.",
+                "No micro images",
+                "The current training-dataset exporter supports micro images only.",
             )
             return
 
         self.running = True
         self.run_button.configure(state="disabled")
-        self.progress.set("Starting micro processing…")
+        self.progress.set("Preparing training dataset export…")
         self.state.output_dir = output
         self.state.selected_filters = config
+        dataset_root = Path(output) / "nacre_training_dataset"
+        if dataset_root.exists() and any(dataset_root.iterdir()):
+            dataset_root = Path(output) / (
+                "nacre_training_dataset_" + __import__("datetime").datetime.now().strftime("%Y%m%d_%H%M%S")
+            )
         Thread(
             target=self._worker,
-            args=(micro_records, macro_records, micro_filters, output,
-                  self.save_png.get(), self.state.dataset.images_root),
+            args=(micro_records, micro_filters, dataset_root,
+                  self.save_png.get(), self.max_workers.get(),
+                  self.state.dataset.images_root, self.state.dataset.source_csv,
+                  len(macro_records)),
             daemon=True,
         ).start()
 
-    def _worker(self, micro_records, macro_records, micro_filters, output,
-                save_png, images_root):
+    def _worker(self, micro_records, micro_filters, dataset_root,
+                save_png, max_workers, images_root, source_csv, skipped_macro):
         try:
-            pipeline = MicroImagePipeline(
+            exporter = DatasetExporter(
+                output_dir=dataset_root,
                 filters=micro_filters,
-                output_dir=output,
                 save_visualizations=save_png,
-                save_montage=False,
+                compress=True,
                 use_cache=False,
+                max_workers=max_workers,
             )
-            result = pipeline.process(
-                micro_records, images_root,
+            result = exporter.export(
+                micro_records, images_root, source_csv=source_csv,
                 progress_callback=lambda i, total, record, status:
                     self.events.put(("progress", i, total, record.filename, status)),
             )
-            self.events.put(("complete", result, len(macro_records)))
+            self.events.put(("complete", result, skipped_macro))
         except Exception as exc:
             self.events.put(("fatal", str(exc)))
 
@@ -187,12 +228,15 @@ class AnalysisPage(ttk.Frame):
                         f"{result['failed']} failed; {skipped_macro} macro images not run."
                     )
                     self.log.write(
-                        f"Micro pipeline complete: {result['processed']} processed, "
-                        f"{result['failed']} failed."
+                        f"Training dataset created: {result['processed']} processed, "
+                        f"{result['failed']} failed. Output: {result['dataset_dir']}"
                     )
                     for error in result["errors"]:
                         self.log.write(f"{error['source']}: {error['error']}", "ERROR")
-                    messagebox.showinfo("Analysis complete", self.progress.get())
+                    messagebox.showinfo(
+                        "Training dataset created",
+                        self.progress.get() + f"\\n\\nDataset: {result['dataset_dir']}",
+                    )
                 elif event[0] == "fatal":
                     self.running = False
                     self.run_button.configure(state="normal")

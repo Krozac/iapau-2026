@@ -1,4 +1,5 @@
 from .api import process_image, process_directory
+from .dataset_export import DatasetExporter
 from .pipelines import (
     MicroImagePipeline,
     MacroSeriesPipeline,
@@ -9,6 +10,7 @@ from .pipelines import (
 __all__ = [
     "process_image",
     "process_directory",
+    "DatasetExporter",
     "MicroImagePipeline",
     "MacroSeriesPipeline",
     "MacroSeries",

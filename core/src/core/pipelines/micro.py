@@ -10,11 +10,14 @@ class MicroImagePipeline:
     def __init__(
         self, filters, output_dir, experiment="micro",
         loader=None, save_visualizations=False, save_montage=False,
-        use_cache=False,
+        use_cache=True, compress=True, write_manifest=True,
     ):
         self.pipeline = FilterPipeline(filters)
         self.loader = loader or ImageLoader()
-        self.store = FeatureStore(output_dir, experiment)
+        self.store = FeatureStore(
+            output_dir, experiment, compress=compress,
+            write_manifest=write_manifest,
+        )
         self.save_visualizations = bool(save_visualizations)
         self.save_montage = bool(save_montage)
         self.use_cache = bool(use_cache)
@@ -36,6 +39,9 @@ class MicroImagePipeline:
             "piece": record.piece,
             "zone": record.zone,
             "magnification": record.magnification,
+            "illumination_angle": record.illumination_angle,
+            "exposure_time": record.exposure_time,
+            "aperture": record.aperture,
             "taxonomy": record.taxonomy,
             **(extra_metadata or {}),
         }

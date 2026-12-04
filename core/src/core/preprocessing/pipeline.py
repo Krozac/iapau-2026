@@ -50,12 +50,12 @@ class FilterPipeline:
                 features = self.process(image)
                 save_metadata = dict(metadata or {})
                 save_metadata["filter_signature"] = filter_signature
-                store.save(source_path, image, features, save_metadata)
+                store.save(source_path, image, features, save_metadata, storage_dtypes={f.name: getattr(f, "storage_dtype", "float32") for f in self.filters})
         else:
             features = self.process(image)
             save_metadata = dict(metadata or {})
             save_metadata["filter_signature"] = filter_signature
-            store.save(source_path, image, features, save_metadata)
+            store.save(source_path, image, features, save_metadata, storage_dtypes={f.name: getattr(f, "storage_dtype", "float32") for f in self.filters})
 
         if save_visualizations:
             store.save_visualizations(source_path, image, features)

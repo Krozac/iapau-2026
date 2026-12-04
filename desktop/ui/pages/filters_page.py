@@ -10,6 +10,7 @@ FILTERS = {
                 "frequencies": ("0.05, 0.15, 0.25", "text"),
                 "orientations": ("0, 0.785398, 1.570796, 2.356194", "text"),
                 "color_mode": ("grayscale", "choice:grayscale,channels"),
+                "storage_dtype": ("uint8", "choice:uint8,float16,float32"),
             },
         },
         "LBP": {
@@ -24,6 +25,7 @@ FILTERS = {
             "description": "Local orientation, coherence and gradient energy.",
             "parameters": {
                 "sigma": ("1.0", "float"),
+                "storage_dtype": ("uint8", "choice:uint8,float16,float32"),
             },
         },
         "Laws": {
@@ -31,6 +33,7 @@ FILTERS = {
             "parameters": {
                 "window_size": ("15", "int"),
                 "remove_mean": ("true", "choice:true,false"),
+                "storage_dtype": ("uint8", "choice:uint8,float16,float32"),
             },
         },
     },
@@ -62,7 +65,15 @@ class FiltersPage(ttk.Frame):
             text="Choose algorithms and adjust their parameters. Available filters depend on the image modality.",
             wraplength=850,
         )
-        intro.pack(anchor="w", pady=(0, 12))
+        intro.pack(anchor="w", pady=(0, 6))
+        ttk.Label(
+            self,
+            text=("Storage precision applies to continuous-valued filter outputs. "
+                  "uint8 is quantized and lossy (smallest); float16 uses less space "
+                  "with reduced precision; float32 preserves full computed precision. "
+                  "LBP remains lossless uint8 when its codes fit."),
+            foreground="#9a5b00", wraplength=850,
+        ).pack(anchor="w", pady=(0, 12))
 
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True)
