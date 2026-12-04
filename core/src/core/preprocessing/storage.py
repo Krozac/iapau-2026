@@ -6,11 +6,6 @@ import numpy as np
 
 
 class FeatureStore:
-    """Stores numerical outputs in compressed NPZ archives.
-
-    PNG previews are deliberately not generated here. Call the visualization
-    methods explicitly when a human-readable preview is wanted.
-    """
 
     def __init__(self, root="data/processed", experiment="experiment_001"):
         self.root = Path(root) / experiment
@@ -43,7 +38,6 @@ class FeatureStore:
         source_path = self._safe_relative_path(source_path)
         output_path = self.get_path(source_path)
 
-        # Do not mutate metadata owned by the caller.
         saved_metadata = dict(metadata or {})
         generated_at = datetime.now(timezone.utc).isoformat()
         saved_metadata.update({

@@ -19,12 +19,16 @@ class BrowsePage(ttk.Frame):
         self.lot = tk.StringVar(value="all")
         self.individual = tk.StringVar(value="all")
         self.magnification = tk.StringVar(value="all")
+        self.illumination_angle = tk.StringVar(value="all")
+        self.exposure_time = tk.StringVar(value="all")
 
         fields = [
             ("Modality", self.modality, ["all", "micro", "macro"]),
             ("Lot", self.lot, ["all"]),
             ("Individual", self.individual, ["all"]),
             ("Magnification", self.magnification, ["all"]),
+            ("Illumination", self.illumination_angle, ["all"]),
+            ("Shutter speed", self.exposure_time, ["all"]),
         ]
         self.combos = {}
         for col, (label, variable, values) in enumerate(fields):
@@ -38,12 +42,12 @@ class BrowsePage(ttk.Frame):
             self.combos[label] = combo
 
         ttk.Button(filters, text="Reset filters",
-                   command=self.reset_filters).grid(row=1, column=4, padx=8)
+                   command=self.reset_filters).grid(row=1, column=6, padx=8)
 
         table_frame = ttk.Frame(self)
         table_frame.pack(fill="both", expand=True)
 
-        columns = ("filename", "modality", "lot", "individual", "piece", "acquisition", "angle")
+        columns = ("filename", "modality", "lot", "individual", "piece", "acquisition", "angle", "exposure")
         self.tree = ttk.Treeview(
             table_frame, columns=columns, show="headings", selectmode="extended"
         )
@@ -55,10 +59,11 @@ class BrowsePage(ttk.Frame):
             "piece": "Piece",
             "acquisition": "Magnification",
             "angle": "Illumination",
+            "exposure": "Shutter speed",
         }
         widths = {
             "filename": 230, "modality": 75, "lot": 55,
-            "individual": 95, "piece": 60, "acquisition": 115, "angle": 100,
+            "individual": 95, "piece": 60, "acquisition": 115, "angle": 100, "exposure": 100,
         }
         for col in columns:
             self.tree.heading(col, text=headings[col])
@@ -84,6 +89,17 @@ class BrowsePage(ttk.Frame):
 
         self.tree.bind("<<TreeviewSelect>>", self._selection_changed)
 
+    @staticmethod
+    def _exposure_sort_key(value):
+        try:
+            numerator, denominator = value.split("/", 1)
+            return float(numerator) / float(denominator)
+        except (ValueError, AttributeError):
+            try:
+                return float(value)
+            except (ValueError, TypeError):
+                return float("inf")
+
     def set_dataset(self):
         self._populate_filter_values()
         self.refresh()
@@ -95,13 +111,19 @@ class BrowsePage(ttk.Frame):
         lots = sorted({str(r.lot) for r in dataset.records}, key=int)
         individuals = sorted({r.individual_id for r in dataset.records})
         mags = sorted({r.magnification for r in dataset.micro_images if r.magnification})
+        angles = sorted({r.illumination_angle for r in dataset.macro_images if r.illumination_angle is not None})
+        exposures = sorted({r.exposure_time for r in dataset.records if r.exposure_time}, key=self._exposure_sort_key)
         self.combos["Lot"]["values"] = ["all"] + lots
         self.combos["Individual"]["values"] = ["all"] + individuals
         self.combos["Magnification"]["values"] = ["all"] + mags
+        self.combos["Illumination"]["values"] = ["all"] + [f"{a:g}" for a in angles]
+        self.combos["Shutter speed"]["values"] = ["all"] + exposures
 
         self.lot.set("all")
         self.individual.set("all")
         self.magnification.set("all")
+        self.illumination_angle.set("all")
+        self.exposure_time.set("all")
 
     def _filtered_records(self):
         if self.state.dataset is None:
@@ -116,6 +138,11 @@ class BrowsePage(ttk.Frame):
             records = [r for r in records if r.individual_id == self.individual.get()]
         if self.magnification.get() != "all":
             records = [r for r in records if r.magnification == self.magnification.get()]
+        if self.illumination_angle.get() != "all":
+            angle = float(self.illumination_angle.get())
+            records = [r for r in records if r.illumination_angle == angle]
+        if self.exposure_time.get() != "all":
+            records = [r for r in records if r.exposure_time == self.exposure_time.get()]
         return records
 
     def refresh(self):
@@ -132,7 +159,7 @@ class BrowsePage(ttk.Frame):
                 "", "end", iid=iid,
                 values=(
                     record.filename, record.modality.value, record.lot,
-                    record.individual_id, record.piece or "—", acquisition, angle,
+                    record.individual_id, record.piece or "—", acquisition, angle, record.exposure_time or "—",
                 ),
             )
             self._records_by_iid[iid] = record
@@ -175,4 +202,6 @@ class BrowsePage(ttk.Frame):
         self.lot.set("all")
         self.individual.set("all")
         self.magnification.set("all")
+        self.illumination_angle.set("all")
+        self.exposure_time.set("all")
         self.refresh()

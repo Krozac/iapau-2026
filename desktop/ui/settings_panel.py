@@ -8,20 +8,20 @@ class SettingsPanel(ttk.LabelFrame):
 
     def __init__(self, parent):
         super().__init__(parent, text="Dataset source", padding=14)
-        self.excel_path = tk.StringVar()
+        self.csv_path = tk.StringVar()
         self.images_root = tk.StringVar()
         self._build()
 
     def _build(self):
         self.columnconfigure(1, weight=1)
 
-        ttk.Label(self, text="Excel workbook").grid(
+        ttk.Label(self, text="CSV metadata file").grid(
             row=0, column=0, sticky="w", pady=5
         )
-        ttk.Entry(self, textvariable=self.excel_path).grid(
+        ttk.Entry(self, textvariable=self.csv_path).grid(
             row=0, column=1, sticky="ew", padx=8
         )
-        ttk.Button(self, text="Browse…", command=self._browse_excel).grid(
+        ttk.Button(self, text="Browse…", command=self._browse_csv).grid(
             row=0, column=2
         )
 
@@ -41,13 +41,13 @@ class SettingsPanel(ttk.LabelFrame):
             foreground="gray",
         ).grid(row=2, column=1, sticky="w", pady=(4, 0))
 
-    def _browse_excel(self):
+    def _browse_csv(self):
         path = filedialog.askopenfilename(
-            title="Select dataset workbook",
-            filetypes=[("Excel workbooks", "*.xlsx *.xls"), ("All files", "*.*")],
+            title="Select dataset CSV",
+            filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
         )
         if path:
-            self.excel_path.set(path)
+            self.csv_path.set(path)
             parent = Path(path).parent
             # Suggest common layouts, without overriding an explicit choice.
             if not self.images_root.get():
@@ -64,6 +64,6 @@ class SettingsPanel(ttk.LabelFrame):
 
     def get_settings(self):
         return {
-            "excel_path": self.excel_path.get().strip(),
+            "csv_path": self.csv_path.get().strip(),
             "images_root": self.images_root.get().strip(),
         }

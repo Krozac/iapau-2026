@@ -11,15 +11,15 @@ class Dataset:
         self,
         records: list[ImageRecord],
         images_root: str | Path,
-        source_excel: str | Path | None = None,
+        source_csv: str | Path | None = None,
     ):
 
         self.records = records
         self.images_root = Path(images_root).resolve()
 
-        self.source_excel = (
-            Path(source_excel).resolve()
-            if source_excel is not None
+        self.source_csv = (
+            Path(source_csv).resolve()
+            if source_csv is not None
             else None
         )
 

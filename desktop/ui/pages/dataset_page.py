@@ -4,7 +4,7 @@ from pathlib import Path
 from threading import Thread
 from queue import Queue, Empty
 
-from core.dataset import ExcelDatasetLoader
+from core.dataset import CSVDatasetLoader
 from ui.settings_panel import SettingsPanel
 
 
@@ -41,7 +41,7 @@ class DatasetPage(ttk.Frame):
         ttk.Label(
             self,
             text=(
-                "The workbook describes the images. The image root is used "
+                "The CSV file describes the images. The image root is used "
                 "to resolve the paths stored in its rows. The dataset itself "
                 "is not copied into the application."
             ),
@@ -54,15 +54,15 @@ class DatasetPage(ttk.Frame):
             return
 
         settings = self.settings.get_settings()
-        if not settings["excel_path"] or not settings["images_root"]:
+        if not settings["csv_path"] or not settings["images_root"]:
             messagebox.showerror(
                 "Missing dataset location",
-                "Select both the Excel workbook and image source root.",
+                "Select both the CSV metadata file and image source root.",
             )
             return
 
-        if not Path(settings["excel_path"]).is_file():
-            messagebox.showerror("Invalid workbook", "The Excel file does not exist.")
+        if not Path(settings["csv_path"]).is_file():
+            messagebox.showerror("Invalid CSV", "The CSV file does not exist.")
             return
         if not Path(settings["images_root"]).is_dir():
             messagebox.showerror("Invalid image root", "The image folder does not exist.")
@@ -71,7 +71,7 @@ class DatasetPage(ttk.Frame):
         self.loading = True
         self.load_button.configure(state="disabled")
         self.status.set("Loading and validating dataset…")
-        self.log.write("Loading dataset workbook.")
+        self.log.write("Loading dataset CSV.")
 
         Thread(
             target=self._worker,
@@ -81,9 +81,9 @@ class DatasetPage(ttk.Frame):
 
     def _worker(self, settings):
         try:
-            loader = ExcelDatasetLoader()
+            loader = CSVDatasetLoader()
             dataset = loader.load(
-                excel_path=settings["excel_path"],
+                csv_path=settings["csv_path"],
                 images_root=settings["images_root"],
             )
             self.events.put(("loaded", dataset, loader.errors))
@@ -124,7 +124,7 @@ class DatasetPage(ttk.Frame):
                         self.log.write(error, "ERROR")
                     for error in errors:
                         self.log.write(
-                            f"Excel row {error['row']}: {error['error']}", "ERROR"
+                            f"CSV row {error['row']}: {error['error']}", "ERROR"
                         )
 
                     self.on_loaded()

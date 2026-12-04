@@ -3,7 +3,6 @@ import numpy as np
 
 
 class FilterPipeline:
-    """Applies independent per-image filters (microstructure workflow)."""
 
     def __init__(self, filters):
         self.filters = list(filters)
