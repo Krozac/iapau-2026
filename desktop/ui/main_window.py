@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk
+from pathlib import Path
 
 from ui.app_state import AppState
 from ui.log_panel import LogPanel
@@ -7,79 +7,205 @@ from ui.pages.dataset_page import DatasetPage
 from ui.pages.browse_page import BrowsePage
 from ui.pages.filters_page import FiltersPage
 from ui.pages.analysis_page import AnalysisPage
+from ui.theme import COLORS, FONT, apply_theme
 
 
 class MainWindow:
+    PAGES = (
+        ("dataset", "Jeu de données"),
+        ("browse", "Catalogue"),
+        ("filters", "Filtres"),
+        ("analysis", "Analyse"),
+    )
+
     def __init__(self, root):
         self.root = root
-        self.root.title("Nacre Desktop")
-        self.root.geometry("1120x820")
-        self.root.minsize(900, 650)
+        self.root.title("NACRE — Analyse d'images")
+        self.root.geometry("1180x850")
+        self.root.minsize(940, 680)
+        apply_theme(root)
 
         self.state = AppState()
+        self._nav_buttons = {}
+        self._current_page = None
+        self._log_visible = True
+        self._images = {}
         self._build()
 
+    def _asset_image(self, filename, size):
+        """Load an SVG as a Tk image when CairoSVG is available; fail gracefully."""
+        path = Path(__file__).resolve().parents[1] / "assets" / "icons" / filename
+        if not path.exists():
+            return Aucun
+        try:
+            import cairosvg
+            png_data = cairosvg.svg2png(url=str(path), output_width=size, output_height=size)
+            image = tk.PhotoImage(data=png_data)
+            self._images[filename] = image
+            return image
+        except Exception:
+            return Aucun
+
     def _build(self):
-        outer = ttk.Frame(self.root, padding=14)
-        outer.pack(fill="both", expand=True)
+        self.root.grid_rowconfigure(0, weight=1)
+        self.root.grid_columnconfigure(0, weight=1)
 
-        header = ttk.Frame(outer)
-        header.pack(fill="x", pady=(0, 10))
-        ttk.Label(header, text="NACRE", font=("Arial", 23, "bold")).pack(side="left")
-        ttk.Label(
-            header, text="Image preprocessing and texture analysis",
-            foreground="gray",
-        ).pack(side="left", padx=14, pady=(7, 0))
+        shell = tk.Frame(self.root, bg=COLORS["background"])
+        shell.grid(row=0, column=0, sticky="nsew")
+        shell.grid_rowconfigure(2, weight=1)
+        shell.grid_columnconfigure(0, weight=1)
 
-        self.notebook = ttk.Notebook(outer)
-        self.notebook.pack(fill="both", expand=True)
+        self._build_header(shell)
+        self._build_navigation(shell)
 
-        self.log = LogPanel(outer, height=6)
-        self.log.pack(fill="x", pady=(10, 0))
+        content = tk.Frame(shell, bg=COLORS["background"], padx=24, pady=18)
+        content.grid(row=2, column=0, sticky="nsew")
+        content.grid_rowconfigure(1, weight=1)
+        content.grid_columnconfigure(0, weight=1)
 
-        self.dataset_page = DatasetPage(
-            self.notebook, self.state, self.log, self._dataset_loaded
+        self.page_heading = tk.Label(
+            content, text="Jeu de données", bg=COLORS["background"],
+            fg=COLORS["text"], font=(FONT, 17, "bold"), anchor="w",
         )
-        self.browse_page = BrowsePage(
-            self.notebook, self.state, self.log, self._selection_changed
-        )
-        self.filters_page = FiltersPage(self.notebook, self.state, self.log)
+        self.page_heading.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+
+        self.page_host = tk.Frame(content, bg=COLORS["background"])
+        self.page_host.grid(row=1, column=0, sticky="nsew")
+        self.page_host.grid_rowconfigure(0, weight=1)
+        self.page_host.grid_columnconfigure(0, weight=1)
+
+        # Create the logger before constructing pages, which receive it by reference.
+        self._build_log_area(shell)
+
+        self.dataset_page = DatasetPage(self.page_host, self.state, self.log, self._dataset_loaded)
+        self.browse_page = BrowsePage(self.page_host, self.state, self.log, self._selection_changed)
+        self.filters_page = FiltersPage(self.page_host, self.state, self.log)
         self.analysis_page = AnalysisPage(
-            self.notebook, self.state, self.log,
-            self.filters_page.get_configuration,
+            self.page_host, self.state, self.log, self.filters_page.get_configuration,
         )
 
-        self.notebook.add(self.dataset_page, text="  1 · Dataset  ")
-        self.notebook.add(self.browse_page, text="  2 · Browse  ")
-        self.notebook.add(self.filters_page, text="  3 · Filters  ")
-        self.notebook.add(self.analysis_page, text="  4 · Analysis  ")
+        self._pages = {
+            "dataset": self.dataset_page,
+            "browse": self.browse_page,
+            "filters": self.filters_page,
+            "analysis": self.analysis_page,
+        }
+        for page in self._pages.values():
+            page.grid(row=0, column=0, sticky="nsew")
 
-        self.notebook.bind("<<NotebookTabChanged>>", self._tab_changed)
+        self._show_page("dataset")
 
-        self.log.write("Nacre Desktop initialized.")
-        self.log.write("Load a dataset to populate the catalogue.")
+        self.log.write("NACRE Desktop initialisé.")
+        self.log.write("Chargez un jeu de données pour alimenter le catalogue.")
         self._poll()
 
-    def _dataset_loaded(self):
-        self.browse_page.set_dataset()
-        self.notebook.select(self.browse_page)
-        self.log.write("Catalogue is ready.")
+    def _build_header(self, parent):
+        header = tk.Frame(parent, bg=COLORS["surface"], padx=24, pady=13,
+                          highlightthickness=1, highlightbackground=COLORS["border"])
+        header.grid(row=0, column=0, sticky="ew")
+        header.grid_columnconfigure(2, weight=1)
 
-    def _selection_changed(self):
-        self.analysis_page.refresh()
+        logo = self._asset_image("nacre_logo.svg", 54)
+        if logo:
+            tk.Label(header, image=logo, bg=COLORS["surface"]).grid(
+                row=0, column=0, sticky="w", padx=(0, 9)
+            )
+        tk.Label(
+            header, text="NACRE", bg=COLORS["surface"], fg=COLORS["text"],
+            font=(FONT, 21, "bold"),
+        ).grid(row=0, column=1, sticky="w")
 
-    def _tab_changed(self, _event=None):
-        current = self.notebook.index(self.notebook.select())
-        if current == 2:
+        tk.Label(
+            header, text="Prétraitement d'images · Analyse de textures",
+            bg=COLORS["surface"], fg=COLORS["muted"], font=(FONT, 10),
+        ).grid(row=0, column=2, sticky="w", padx=(18, 0), pady=(7, 0))
+
+        tk.Label(
+            header, text="DATA CHALLENGE 2026", bg=COLORS["surface"],
+            fg=COLORS["accent_dark"], font=(FONT, 8, "bold"),
+        ).grid(row=0, column=3, sticky="e", padx=(12, 0))
+
+    def _build_navigation(self, parent):
+        nav = tk.Frame(parent, bg=COLORS["surface"], padx=20, pady=8,
+                       highlightthickness=1, highlightbackground=COLORS["border"])
+        nav.grid(row=1, column=0, sticky="ew")
+        icon = self._asset_image("database_icon.svg", 18)
+        for column, (key, label) in enumerate(self.PAGES):
+            button = tk.Button(
+                nav, text=label, image=icon, compound="left",
+                command=lambda page=key: self._show_page(page),
+                bg=COLORS["surface"], fg=COLORS["muted"], activebackground=COLORS["accent_soft"],
+                activeforeground=COLORS["text"], relief="flat", bd=0, padx=15, pady=9,
+                font=(FONT, 10), cursor="hand2", highlightthickness=0,
+            )
+            button.pack(side="left", padx=(0, 5))
+            self._nav_buttons[key] = button
+
+    def _build_log_area(self, parent):
+        footer = tk.Frame(parent, bg=COLORS["background"], padx=24)
+        footer.grid(row=3, column=0, sticky="ew", pady=(0, 14))
+        footer.grid_columnconfigure(0, weight=1)
+
+        bar = tk.Frame(footer, bg=COLORS["background"])
+        bar.grid(row=0, column=0, sticky="ew")
+        tk.Label(bar, text="JOURNAL D'APPLICATION", bg=COLORS["background"],
+                 fg=COLORS["muted"], font=(FONT, 8, "bold")).pack(side="left")
+        self.log_toggle = tk.Button(
+            bar, text="Masquer  ▾", command=self._toggle_log,
+            bg=COLORS["background"], fg=COLORS["accent_dark"], relief="flat",
+            bd=0, padx=8, font=(FONT, 9), cursor="hand2",
+        )
+        self.log_toggle.pack(side="right")
+
+        self.log_container = tk.Frame(footer, bg=COLORS["surface"],
+                                      highlightthickness=1, highlightbackground=COLORS["border"])
+        self.log_container.grid(row=1, column=0, sticky="ew", pady=(6, 0))
+        self.log = LogPanel(self.log_container, height=4)
+        self.log.pack(fill="both", expand=True, padx=7, pady=7)
+
+    def _toggle_log(self):
+        self._log_visible = not self._log_visible
+        if self._log_visible:
+            self.log_container.grid()
+            self.log_toggle.configure(text="Masquer  ▾")
+        else:
+            self.log_container.grid_remove()
+            self.log_toggle.configure(text="Afficher  ▸")
+
+    def _show_page(self, page_key):
+        if self._current_page == "filters":
             try:
                 self.filters_page.persist_configuration()
             except (ValueError, TypeError) as exc:
-                self.log.write(f"Filter parameter issue: {exc}", "WARNING")
-        elif current == 3:
+                self.log.write(f"Paramètres de filtre invalides : {exc}", "WARNING")
+
+        page = self._pages[page_key]
+        page.tkraise()
+        self._current_page = page_key
+        labels = dict(self.PAGES)
+        self.page_heading.configure(text=labels[page_key])
+
+        for key, button in self._nav_buttons.items():
+            active = key == page_key
+            button.configure(
+                bg=COLORS["accent_soft"] if active else COLORS["surface"],
+                fg=COLORS["accent_dark"] if active else COLORS["muted"],
+                font=(FONT, 10, "bold" if active else "normal"),
+            )
+
+        if page_key == "analysis":
             try:
                 self.analysis_page.refresh()
             except (ValueError, TypeError) as exc:
-                self.log.write(f"Could not refresh analysis review: {exc}", "WARNING")
+                self.log.write(f"Impossible d'actualiser l'analyse : {exc}", "WARNING")
+
+    def _dataset_loaded(self):
+        self.browse_page.set_dataset()
+        self._show_page("browse")
+        self.log.write("Le catalogue est prêt.")
+
+    def _selection_changed(self):
+        self.analysis_page.refresh()
 
     def _poll(self):
         self.dataset_page.poll()

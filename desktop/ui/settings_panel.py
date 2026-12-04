@@ -4,10 +4,9 @@ from pathlib import Path
 
 
 class SettingsPanel(ttk.LabelFrame):
-    """Reusable dataset source selector."""
 
     def __init__(self, parent):
-        super().__init__(parent, text="Dataset source", padding=14)
+        super().__init__(parent, text="Source des données", padding=14)
         self.csv_path = tk.StringVar()
         self.images_root = tk.StringVar()
         self._build()
@@ -15,36 +14,36 @@ class SettingsPanel(ttk.LabelFrame):
     def _build(self):
         self.columnconfigure(1, weight=1)
 
-        ttk.Label(self, text="CSV metadata file").grid(
+        ttk.Label(self, text="Fichier CSV des métadonnées").grid(
             row=0, column=0, sticky="w", pady=5
         )
         ttk.Entry(self, textvariable=self.csv_path).grid(
             row=0, column=1, sticky="ew", padx=8
         )
-        ttk.Button(self, text="Browse…", command=self._browse_csv).grid(
+        ttk.Button(self, text="Parcourir…", command=self._browse_csv).grid(
             row=0, column=2
         )
 
-        ttk.Label(self, text="Image source root").grid(
+        ttk.Label(self, text="Dossier racine des images").grid(
             row=1, column=0, sticky="w", pady=5
         )
         ttk.Entry(self, textvariable=self.images_root).grid(
             row=1, column=1, sticky="ew", padx=8
         )
-        ttk.Button(self, text="Browse…", command=self._browse_images).grid(
+        ttk.Button(self, text="Parcourir…", command=self._browse_images).grid(
             row=1, column=2
         )
 
         ttk.Label(
             self,
-            text="Choose the root used to resolve dossier / sous_dossier / nom_image.",
+            text="Choisissez le dossier racine utilisé pour retrouver dossier / sous_dossier / nom_image.",
             foreground="gray",
         ).grid(row=2, column=1, sticky="w", pady=(4, 0))
 
     def _browse_csv(self):
         path = filedialog.askopenfilename(
-            title="Select dataset CSV",
-            filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
+            title="Sélectionner le fichier CSV",
+            filetypes=[("Fichiers CSV", "*.csv"), ("Tous les fichiers", "*.*")],
         )
         if path:
             self.csv_path.set(path)
@@ -58,7 +57,7 @@ class SettingsPanel(ttk.LabelFrame):
                         break
 
     def _browse_images(self):
-        path = filedialog.askdirectory(title="Select image source root")
+        path = filedialog.askdirectory(title="Sélectionner le dossier racine des images")
         if path:
             self.images_root.set(path)
 

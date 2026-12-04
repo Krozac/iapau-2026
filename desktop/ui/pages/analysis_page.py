@@ -14,19 +14,19 @@ from core.filters.laws import LawsTextureFilter
 MICRO_FILTERS = {
     "Gabor": GaborFilter,
     "LBP": LBPFilter,
-    "Structure Tensor": StructureTensorFilter,
-    "Laws": LawsTextureFilter,
+    "Tenseur de structure": StructureTensorFilter,
+    "Lois de Laws": LawsTextureFilter,
 }
 
 
 def build_micro_filters(configuration):
-    """Translate GUI labels and parameters into core filter instances."""
+    """Associe les libellés de l?interface aux filtres de traitement."""
     filters = []
     for display_name, params in configuration.items():
         try:
             filter_class = MICRO_FILTERS[display_name]
         except KeyError as exc:
-            raise ValueError(f"Unknown micro filter: {display_name}") from exc
+            raise ValueError(f"Filtre micro inconnu : {display_name}") from exc
         storage_dtype = params.pop("storage_dtype", "uint8")
         image_filter = filter_class(**params)
         image_filter.storage_dtype = storage_dtype
@@ -43,55 +43,55 @@ class AnalysisPage(ttk.Frame):
         self.events = Queue()
         self.running = False
 
-        ttk.Label(self, text="Analysis execution",
+        ttk.Label(self, text="Exécution de l’analyse",
                   font=("Arial", 16, "bold")).pack(anchor="w", pady=(0, 12))
-        self.summary = tk.StringVar(value="Load a dataset and select images to begin.")
+        self.summary = tk.StringVar(value="Chargez un jeu de données et sélectionnez des images pour commencer.")
         ttk.Label(self, textvariable=self.summary, justify="left",
                   wraplength=850).pack(anchor="w", pady=(0, 14))
 
-        output_frame = ttk.LabelFrame(self, text="Output location", padding=12)
+        output_frame = ttk.LabelFrame(self, text="Dossier de destination", padding=12)
         output_frame.pack(fill="x", pady=(0, 10))
         self.output_dir = tk.StringVar()
         output_frame.columnconfigure(0, weight=1)
         ttk.Entry(output_frame, textvariable=self.output_dir).grid(
             row=0, column=0, sticky="ew", padx=(0, 8))
-        ttk.Button(output_frame, text="Browse…", command=self._browse_output).grid(
+        ttk.Button(output_frame, text="Parcourir…", command=self._browse_output).grid(
             row=0, column=1)
 
         self.save_png = tk.BooleanVar(value=False)
         ttk.Checkbutton(
-            self, text="Save PNG previews (optional; disabled by default)",
+            self, text="Enregistrer des aperçus PNG (facultatif, désactivé par défaut)",
             variable=self.save_png,
         ).pack(anchor="w", pady=(0, 8))
 
         worker_frame = ttk.Frame(self)
         worker_frame.pack(anchor="w", pady=(0, 10))
-        ttk.Label(worker_frame, text="Parallel workers:").pack(side="left")
+        ttk.Label(worker_frame, text="Tâches en parallèle :").pack(side="left")
         self.max_workers = tk.IntVar(value=4)
         ttk.Spinbox(
             worker_frame, from_=1, to=16, width=5,
             textvariable=self.max_workers,
         ).pack(side="left", padx=(8, 6))
         ttk.Label(
-            worker_frame, text="(4 is a conservative starting point)",
+            worker_frame, text="(4 est une valeur de départ prudente)",
             foreground="gray",
         ).pack(side="left")
 
-        self.progress = tk.StringVar(value="Ready.")
+        self.progress = tk.StringVar(value="Prêt.")
         ttk.Label(self, textvariable=self.progress).pack(anchor="w", pady=(0, 8))
-        self.run_button = ttk.Button(self, text="Export training dataset",
+        self.run_button = ttk.Button(self, text="Exporter le jeu de données d’entraînement",
                                      command=self.run_analysis)
         self.run_button.pack(anchor="w")
         ttk.Label(
             self,
-            text=("Export creates a self-contained micro training dataset: NPZ feature "
-                  "archives, taxonomy labels, manifest, filter configuration and README. "
-                  "Macro export is not implemented yet."),
+            text=("L’export crée un jeu de données d’entraînement autonome pour les images micro : archives NPZ de caractéristiques, "
+                  "étiquettes taxonomiques, manifeste, paramètres des filtres et fichier README. "
+                  "L’export des images macro n’est pas encore disponible."),
             wraplength=850, foreground="gray",
         ).pack(anchor="w", pady=(12, 0))
 
     def _browse_output(self):
-        path = filedialog.askdirectory(title="Select analysis output folder")
+        path = filedialog.askdirectory(title="Sélectionner le dossier de destination")
         if path:
             self.output_dir.set(path)
             self.state.output_dir = path
@@ -101,16 +101,16 @@ class AnalysisPage(ttk.Frame):
         try:
             filters = self.get_filter_configuration()
         except (ValueError, TypeError) as exc:
-            self.summary.set(f"Invalid filter parameters: {exc}")
+            self.summary.set(f"Paramètres de filtres invalides : {exc}")
             return
         micro_count = sum(r.modality.value == "micro" for r in selected)
         macro_count = sum(r.modality.value == "macro" for r in selected)
         self.summary.set(
-            f"Selected images: {len(selected)}\nMicro images: {micro_count}\n"
-            f"Macro images: {macro_count}\n\n"
-            f"Micro filters: {', '.join(filters['micro']) or 'None'}\n"
-            f"Macro filters: {', '.join(filters['macro']) or 'None'}\n\n"
-            f"Output: {self.output_dir.get() or 'Not selected'}"
+            f"Images sélectionnées : {len(selected)}\nImages micro : {micro_count}\n"
+            f"Images macro : {macro_count}\n\n"
+            f"Filtres micro : {', '.join(filters['micro']) or 'Aucun'}\n"
+            f"Filtres macro : {', '.join(filters['macro']) or 'Aucun'}\n\n"
+            f"Destination : {self.output_dir.get() or 'Non sélectionnée'}"
         )
         self.state.output_dir = self.output_dir.get()
         self.state.selected_filters = filters
@@ -119,21 +119,21 @@ class AnalysisPage(ttk.Frame):
         if self.running:
             return
         if self.state.dataset is None:
-            messagebox.showwarning("No dataset", "Load a dataset first.")
+            messagebox.showwarning("Aucun jeu de données", "Chargez d’abord un jeu de données.")
             return
         selected = list(self.state.selected_records)
         if not selected:
-            messagebox.showwarning("No selection", "Select images in Browse first.")
+            messagebox.showwarning("Aucune sélection", "Sélectionnez d’abord des images dans le catalogue.")
             return
         output = self.output_dir.get().strip()
         if not output:
-            messagebox.showwarning("Output required", "Choose an output folder.")
+            messagebox.showwarning("Destination requise", "Choisissez un dossier de destination.")
             return
         try:
             config = self.get_filter_configuration()
             micro_filters = build_micro_filters(config["micro"])
         except Exception as exc:
-            messagebox.showerror("Filter configuration", str(exc))
+            messagebox.showerror("Paramètres des filtres", str(exc))
             return
 
         lossy_filters = [
@@ -144,38 +144,38 @@ class AnalysisPage(ttk.Frame):
         ]
         if lossy_filters:
             warning = (
-                "Some feature maps will be stored with reduced precision:\n\n"
+                "Certaines cartes de caractéristiques seront enregistrées avec une précision réduite :\n\n"
                 + "\n".join(lossy_filters)
-                + "\n\nuint8 uses per-channel quantization; float16 rounds "
-                  "to a lower-precision floating-point representation. Both are "
-                  "lossy. The filter calculations themselves remain float32.\n\n"
-                  "Continue with this export?"
+                + "\n\nuint8 applique une quantification par canal ; float16 "
+                  "utilise une représentation à virgule flottante moins précise. Les deux méthodes "
+                  "entraînent une perte de précision. Les calculs des filtres restent en float32.\n\n"
+                  "Continuer l’export ?"
             )
-            if not messagebox.askyesno("Reduced storage precision", warning, icon="warning"):
+            if not messagebox.askyesno("Précision de stockage réduite", warning, icon="warning"):
                 return
 
         micro_records = [r for r in selected if r.modality.value == "micro"]
         macro_records = [r for r in selected if r.modality.value == "macro"]
         if not micro_filters and micro_records:
-            messagebox.showwarning("No micro filters", "Enable at least one micro filter.")
+            messagebox.showwarning("Aucun filtre micro", "Activez au moins un filtre micro.")
             return
         if macro_records:
             messagebox.showwarning(
-                "Macro images not included",
-                f"{len(macro_records)} selected macro images will not be exported. "
-                "The current training-dataset exporter supports micro images only. "
-                "Select micro images to create this dataset.",
+                "Images macro exclues",
+                f"{len(macro_records)} images macro sélectionnées ne seront pas exportées. "
+                "L’export actuel prend uniquement en charge les images micro. "
+                "Sélectionnez des images micro pour créer ce jeu de données.",
             )
         if not micro_records:
             messagebox.showinfo(
-                "No micro images",
-                "The current training-dataset exporter supports micro images only.",
+                "Aucune image micro",
+                "L’export actuel prend uniquement en charge les images micro.",
             )
             return
 
         self.running = True
         self.run_button.configure(state="disabled")
-        self.progress.set("Preparing training dataset export…")
+        self.progress.set("Préparation de l?export du jeu de données?")
         self.state.output_dir = output
         self.state.selected_filters = config
         dataset_root = Path(output) / "nacre_training_dataset"
@@ -224,24 +224,24 @@ class AnalysisPage(ttk.Frame):
                     self.running = False
                     self.run_button.configure(state="normal")
                     self.progress.set(
-                        f"Finished: {result['processed']} processed, "
-                        f"{result['failed']} failed; {skipped_macro} macro images not run."
+                        f"Terminé : {result['processed']} traitées, "
+                        f"{result['failed']} en échec ; {skipped_macro} images macro ignorées."
                     )
                     self.log.write(
-                        f"Training dataset created: {result['processed']} processed, "
-                        f"{result['failed']} failed. Output: {result['dataset_dir']}"
+                        f"Jeu de données créé : {result['processed']} traitées, "
+                        f"{result['failed']} en échec. Destination : {result['dataset_dir']}"
                     )
                     for error in result["errors"]:
                         self.log.write(f"{error['source']}: {error['error']}", "ERROR")
                     messagebox.showinfo(
-                        "Training dataset created",
-                        self.progress.get() + f"\\n\\nDataset: {result['dataset_dir']}",
+                        "Jeu de données créé",
+                        self.progress.get() + f"\n\nJeu de données : {result['dataset_dir']}",
                     )
                 elif event[0] == "fatal":
                     self.running = False
                     self.run_button.configure(state="normal")
-                    self.progress.set("Processing failed.")
+                    self.progress.set("échec du traitement.")
                     self.log.write(event[1], "ERROR")
-                    messagebox.showerror("Processing failed", event[1])
+                    messagebox.showerror("échec du traitement", event[1])
         except Empty:
             pass

@@ -23,17 +23,17 @@ class DatasetPage(ttk.Frame):
         actions = ttk.Frame(self)
         actions.pack(fill="x", pady=(0, 14))
         self.load_button = ttk.Button(
-            actions, text="Load dataset", command=self.load_dataset
+            actions, text="Charger le jeu de données", command=self.load_dataset
         )
         self.load_button.pack(side="left")
 
-        self.status = tk.StringVar(value="No dataset loaded.")
+        self.status = tk.StringVar(value="Aucun jeu de données chargé.")
         ttk.Label(self, textvariable=self.status).pack(anchor="w", pady=(0, 8))
 
-        summary = ttk.LabelFrame(self, text="Dataset summary", padding=14)
+        summary = ttk.LabelFrame(self, text="Résumé du jeu de données", padding=14)
         summary.pack(fill="x", pady=(0, 14))
         self.summary = tk.StringVar(
-            value="Images: 0    Micro: 0    Macro: 0    Individuals: 0"
+            value="Images : 0    Micro : 0    Macro : 0    Individus : 0"
         )
         ttk.Label(summary, textvariable=self.summary,
                   font=("Arial", 11)).pack(anchor="w")
@@ -41,9 +41,9 @@ class DatasetPage(ttk.Frame):
         ttk.Label(
             self,
             text=(
-                "The CSV file describes the images. The image root is used "
-                "to resolve the paths stored in its rows. The dataset itself "
-                "is not copied into the application."
+                "Le fichier CSV décrit les images. Le dossier racine sert "
+                "à retrouver les chemins indiqués dans ses lignes. Le jeu de données "
+                "n’est pas copié dans l?application."
             ),
             wraplength=800,
             foreground="gray",
@@ -56,22 +56,22 @@ class DatasetPage(ttk.Frame):
         settings = self.settings.get_settings()
         if not settings["csv_path"] or not settings["images_root"]:
             messagebox.showerror(
-                "Missing dataset location",
-                "Select both the CSV metadata file and image source root.",
+                "Emplacement du jeu de données manquant",
+                "Sélectionnez le fichier CSV et le dossier racine des images.",
             )
             return
 
         if not Path(settings["csv_path"]).is_file():
-            messagebox.showerror("Invalid CSV", "The CSV file does not exist.")
+            messagebox.showerror("Fichier CSV invalide", "Le fichier CSV n’existe pas.")
             return
         if not Path(settings["images_root"]).is_dir():
-            messagebox.showerror("Invalid image root", "The image folder does not exist.")
+            messagebox.showerror("Dossier d’images invalide", "Le dossier d’images n’existe pas.")
             return
 
         self.loading = True
         self.load_button.configure(state="disabled")
-        self.status.set("Loading and validating dataset…")
-        self.log.write("Loading dataset CSV.")
+        self.status.set("Chargement et validation du jeu de données?")
+        self.log.write("Chargement du fichier CSV.")
 
         Thread(
             target=self._worker,
@@ -106,17 +106,17 @@ class DatasetPage(ttk.Frame):
 
                     self.summary.set(
                         f"Images: {summary['total_images']}    "
-                        f"Micro: {summary['micro_images']}    "
-                        f"Macro: {summary['macro_images']}    "
-                        f"Individuals: {summary['individuals']}"
+                        f"Micro : {summary['micro_images']}    "
+                        f"Macro : {summary['macro_images']}    "
+                        f"Individus: {summary['individuals']}"
                     )
 
                     if report.is_valid:
-                        self.status.set("Dataset loaded.")
-                        self.log.write("Dataset loaded successfully.")
+                        self.status.set("Jeu de données chargé.")
+                        self.log.write("Jeu de données chargé avec succès.")
                     else:
-                        self.status.set("Dataset loaded with validation errors.")
-                        self.log.write("Dataset has validation errors.", "ERROR")
+                        self.status.set("Jeu de données chargé avec des erreurs de validation.")
+                        self.log.write("Le jeu de données comporte des erreurs de validation.", "ERROR")
 
                     for warning in report.warnings:
                         self.log.write(warning, "WARNING")
@@ -124,13 +124,13 @@ class DatasetPage(ttk.Frame):
                         self.log.write(error, "ERROR")
                     for error in errors:
                         self.log.write(
-                            f"CSV row {error['row']}: {error['error']}", "ERROR"
+                            f"Ligne CSV {error['row']}: {error['error']}", "ERROR"
                         )
 
                     self.on_loaded()
                 else:
-                    self.status.set("Dataset loading failed.")
+                    self.status.set("échec du chargement du jeu de données.")
                     self.log.write(event[1], "ERROR")
-                    messagebox.showerror("Dataset loading error", event[1])
+                    messagebox.showerror("Erreur de chargement", event[1])
         except Empty:
             pass

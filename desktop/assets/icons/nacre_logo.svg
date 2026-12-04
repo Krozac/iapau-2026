@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 103 300 258">
+  <defs>
+    <radialGradient gradientUnits="userSpaceOnUse" cx="297.453" cy="-73.58" r="53.422" id="gradient-0" gradientTransform="matrix(1.220846, -0.689325, 0.712528, 1.261941, -31.64535, 236.872204)" spreadMethod="pad">
+      <stop offset="0" style="stop-color: rgb(251, 194, 235);"></stop>
+      <stop offset="0.312" style="stop-color: rgb(166, 193, 238);"></stop>
+      <stop offset="0.55" style="stop-color: rgb(145, 196, 197);"></stop>
+      <stop offset="0.724" style="stop-color: rgb(245, 242, 237);"></stop>
+      <stop offset="1" style="stop-color: rgb(255, 255, 255);"></stop>
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" cx="229.682" cy="-51.407" r="127.778" id="gradient-1" spreadMethod="reflect" gradientTransform="matrix(0.43641, -0.075008, 0.06911, 0.402098, 145.98855, -39.162269)">
+      <stop offset="0" style="stop-color: rgb(251, 194, 235);"></stop>
+      <stop offset="0.171" style="stop-color: rgb(166, 193, 238);"></stop>
+      <stop offset="0.397" style="stop-color: rgb(145, 196, 197);"></stop>
+      <stop offset="0.682" style="stop-color: rgb(245, 242, 237);"></stop>
+      <stop offset="1" style="stop-color: rgb(255, 255, 255);"></stop>
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" cx="58.502" cy="-66.409" r="127.778" id="gradient-2" spreadMethod="reflect" gradientTransform="matrix(0.107202, -0.44215, 0.42457, 0.10294, 208.614887, 77.053699)">
+      <stop offset="0" style="stop-color: rgb(251, 194, 235);"></stop>
+      <stop offset="0.171" style="stop-color: rgb(166, 193, 238);"></stop>
+      <stop offset="0.397" style="stop-color: rgb(145, 196, 197);"></stop>
+      <stop offset="0.682" style="stop-color: rgb(245, 242, 237);"></stop>
+      <stop offset="1" style="stop-color: rgb(255, 255, 255);"></stop>
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" cx="67.112" cy="-21.56" r="127.778" id="gradient-3" spreadMethod="reflect" gradientTransform="matrix(-0.792697, -0.037242, 0.011856, -0.252334, 133.43238, 30.674136)">
+      <stop offset="0" style="stop-color: rgb(251, 194, 235);"></stop>
+      <stop offset="0.171" style="stop-color: rgb(166, 193, 238);"></stop>
+      <stop offset="0.397" style="stop-color: rgb(145, 196, 197);"></stop>
+      <stop offset="0.682" style="stop-color: rgb(245, 242, 237);"></stop>
+      <stop offset="1" style="stop-color: rgb(255, 255, 255);"></stop>
+    </radialGradient>
+    <radialGradient gradientUnits="userSpaceOnUse" cx="-147.542" cy="365.324" r="127.778" id="gradient-4" spreadMethod="reflect" gradientTransform="matrix(-0.792697, -0.037242, 0.011856, -0.252334, 134.131566, 68.946653)">
+      <stop offset="0" style="stop-color: rgb(251, 194, 235);"></stop>
+      <stop offset="0.171" style="stop-color: rgb(166, 193, 238);"></stop>
+      <stop offset="0.397" style="stop-color: rgb(145, 196, 197);"></stop>
+      <stop offset="0.682" style="stop-color: rgb(245, 242, 237);"></stop>
+      <stop offset="1" style="stop-color: rgb(255, 255, 255);"></stop>
+    </radialGradient>
+  </defs>
+  <g transform="matrix(1, 0, 0, 1, 14.386676, 281.116669)">
+    <g>
+      <ellipse style="fill: url(#gradient-0); stroke-width: 9px; stroke-miterlimit: 1; stroke-linecap: round; stroke-linejoin: round; paint-order: fill; fill-rule: nonzero;" cx="286.302" cy="-52.186" rx="53.422" ry="52.619"></ellipse>
+      <ellipse style="fill: rgb(255, 255, 255); stroke-width: 9px; stroke-miterlimit: 1; stroke-linecap: round; stroke-linejoin: round; transform-origin: 278.024px -77.597px 0px;" cx="278.024" cy="-77.597" rx="15.551" ry="13.75" transform="matrix(0.951986, -0.306141, 0.306141, 0.951986, -3.586459, -0.311766)"></ellipse>
+      <ellipse style="fill: rgb(255, 255, 255); stroke-width: 9px; stroke-miterlimit: 1; stroke-linecap: round; stroke-linejoin: round; transform-origin: 278.024px -77.597px 0px;" cx="278.024" cy="-77.597" rx="6.346" ry="6.332" transform="matrix(0.951986, -0.306141, 0.306141, 0.951986, -24.943141, 21.294209)"></ellipse>
+      <path style="fill: none; stroke-width: 9px; stroke-miterlimit: 1; stroke-linecap: round; stroke-linejoin: round; stroke: url(#gradient-1);" d="M 116.753 -58.702 C 124.748 -87.108 144.486 -126.256 176.858 -146.298 C 234.293 -181.857 313.43 -172.604 344.768 -141.248 C 378.001 -107.996 395.428 -33.576 336.524 -5.09"></path>
+      <path style="fill: none; stroke-width: 9px; stroke-miterlimit: 1; stroke-linecap: round; stroke-linejoin: round; stroke: url(#gradient-2);" d="M 90.579 -16.771 C 90.579 -16.771 107.685 -67.754 145.647 -70.658 C 190.925 -74.122 210.248 -38.116 234.778 -16.007 C 269.698 15.467 320.762 28.684 367.657 -5.994"></path>
+      <path style="fill: none; stroke-width: 9px; stroke-miterlimit: 1; stroke-linecap: round; stroke-linejoin: round; stroke: url(#gradient-3);" d="M 90.469 -17.2 C 121.319 -25.186 137.41 -28.455 162.158 -19.09 C 203.64 -3.392 209.739 14.425 243.023 26.808 C 287.082 43.2 320.74 28.219 367.635 -6.459"></path>
+      <path style="fill: none; stroke-width: 9px; stroke-miterlimit: 1; stroke-linecap: round; stroke-linejoin: round; stroke: url(#gradient-4);" d="M 91.208 -17.099 C 114.802 -2.464 137.707 42.193 150.48 43.511 C 157.096 44.193 163.086 43.878 168.494 43.246 C 179.482 41.962 188.07 39.37 194.639 41.179 C 275.019 63.306 310.768 70.332 368.334 -6.173"></path>
+    </g>
+  </g>
+</svg>

@@ -12,23 +12,23 @@ class BrowsePage(ttk.Frame):
         self._build()
 
     def _build(self):
-        filters = ttk.LabelFrame(self, text="Catalogue filters", padding=10)
+        filters = ttk.LabelFrame(self, text="Filtres du catalogue", padding=10)
         filters.pack(fill="x", pady=(0, 10))
 
-        self.modality = tk.StringVar(value="all")
-        self.lot = tk.StringVar(value="all")
-        self.individual = tk.StringVar(value="all")
-        self.magnification = tk.StringVar(value="all")
-        self.illumination_angle = tk.StringVar(value="all")
-        self.exposure_time = tk.StringVar(value="all")
+        self.modality = tk.StringVar(value="Tous")
+        self.lot = tk.StringVar(value="Tous")
+        self.individual = tk.StringVar(value="Tous")
+        self.magnification = tk.StringVar(value="Tous")
+        self.illumination_angle = tk.StringVar(value="Tous")
+        self.exposure_time = tk.StringVar(value="Tous")
 
         fields = [
-            ("Modality", self.modality, ["all", "micro", "macro"]),
-            ("Lot", self.lot, ["all"]),
-            ("Individual", self.individual, ["all"]),
-            ("Magnification", self.magnification, ["all"]),
-            ("Illumination", self.illumination_angle, ["all"]),
-            ("Shutter speed", self.exposure_time, ["all"]),
+            ("Type", self.modality, ["Tous", "Micro", "Macro"]),
+            ("Lot", self.lot, ["Tous"]),
+            ("Individu", self.individual, ["Tous"]),
+            ("Grossissement", self.magnification, ["Tous"]),
+            ("Éclairage", self.illumination_angle, ["Tous"]),
+            ("Temps de pose", self.exposure_time, ["Tous"]),
         ]
         self.combos = {}
         for col, (label, variable, values) in enumerate(fields):
@@ -41,7 +41,7 @@ class BrowsePage(ttk.Frame):
             combo.bind("<<ComboboxSelected>>", lambda _e: self.refresh())
             self.combos[label] = combo
 
-        ttk.Button(filters, text="Reset filters",
+        ttk.Button(filters, text="Réinitialiser les filtres",
                    command=self.reset_filters).grid(row=1, column=6, padx=8)
 
         table_frame = ttk.Frame(self)
@@ -55,11 +55,11 @@ class BrowsePage(ttk.Frame):
             "filename": "Image",
             "modality": "Type",
             "lot": "Lot",
-            "individual": "Individual",
-            "piece": "Piece",
-            "acquisition": "Magnification",
-            "angle": "Illumination",
-            "exposure": "Shutter speed",
+            "individual": "Individu",
+            "piece": "Pièce",
+            "acquisition": "Grossissement",
+            "angle": "Éclairage",
+            "exposure": "Temps de pose",
         }
         widths = {
             "filename": 230, "modality": 75, "lot": 55,
@@ -80,11 +80,11 @@ class BrowsePage(ttk.Frame):
 
         bottom = ttk.Frame(self)
         bottom.pack(fill="x", pady=(10, 0))
-        self.selection_text = tk.StringVar(value="0 images selected")
+        self.selection_text = tk.StringVar(value="0 image sélectionnée")
         ttk.Label(bottom, textvariable=self.selection_text).pack(side="left")
-        ttk.Button(bottom, text="Select all visible",
+        ttk.Button(bottom, text="Tout sélectionner",
                    command=self.select_all_visible).pack(side="right", padx=4)
-        ttk.Button(bottom, text="Clear selection",
+        ttk.Button(bottom, text="Effacer la sélection",
                    command=self.clear_selection).pack(side="right")
 
         self.tree.bind("<<TreeviewSelect>>", self._selection_changed)
@@ -113,35 +113,35 @@ class BrowsePage(ttk.Frame):
         mags = sorted({r.magnification for r in dataset.micro_images if r.magnification})
         angles = sorted({r.illumination_angle for r in dataset.macro_images if r.illumination_angle is not None})
         exposures = sorted({r.exposure_time for r in dataset.records if r.exposure_time}, key=self._exposure_sort_key)
-        self.combos["Lot"]["values"] = ["all"] + lots
-        self.combos["Individual"]["values"] = ["all"] + individuals
-        self.combos["Magnification"]["values"] = ["all"] + mags
-        self.combos["Illumination"]["values"] = ["all"] + [f"{a:g}" for a in angles]
-        self.combos["Shutter speed"]["values"] = ["all"] + exposures
+        self.combos["Lot"]["values"] = ["Tous"] + lots
+        self.combos["Individu"]["values"] = ["Tous"] + individuals
+        self.combos["Grossissement"]["values"] = ["Tous"] + mags
+        self.combos["Éclairage"]["values"] = ["Tous"] + [f"{a:g}" for a in angles]
+        self.combos["Temps de pose"]["values"] = ["Tous"] + exposures
 
-        self.lot.set("all")
-        self.individual.set("all")
-        self.magnification.set("all")
-        self.illumination_angle.set("all")
-        self.exposure_time.set("all")
+        self.lot.set("Tous")
+        self.individual.set("Tous")
+        self.magnification.set("Tous")
+        self.illumination_angle.set("Tous")
+        self.exposure_time.set("Tous")
 
     def _filtered_records(self):
         if self.state.dataset is None:
             return []
 
         records = self.state.dataset.records
-        if self.modality.get() != "all":
-            records = [r for r in records if r.modality.value == self.modality.get()]
-        if self.lot.get() != "all":
+        if self.modality.get() != "Tous":
+            records = [r for r in records if r.modality.value == self.modality.get().lower()]
+        if self.lot.get() != "Tous":
             records = [r for r in records if str(r.lot) == self.lot.get()]
-        if self.individual.get() != "all":
+        if self.individual.get() != "Tous":
             records = [r for r in records if r.individual_id == self.individual.get()]
-        if self.magnification.get() != "all":
+        if self.magnification.get() != "Tous":
             records = [r for r in records if r.magnification == self.magnification.get()]
-        if self.illumination_angle.get() != "all":
+        if self.illumination_angle.get() != "Tous":
             angle = float(self.illumination_angle.get())
             records = [r for r in records if r.illumination_angle == angle]
-        if self.exposure_time.get() != "all":
+        if self.exposure_time.get() != "Tous":
             records = [r for r in records if r.exposure_time == self.exposure_time.get()]
         return records
 
@@ -186,7 +186,7 @@ class BrowsePage(ttk.Frame):
         visible = list(self._records_by_iid.values())
         retained = [r for r in self.state.selected_records if r not in visible]
         self.state.selected_records = retained + records
-        self.selection_text.set(f"{len(self.state.selected_records)} images selected")
+        self.selection_text.set(f"{len(self.state.selected_records)} images sélectionnées")
         self.on_selection_changed()
 
     def select_all_visible(self):
@@ -198,10 +198,10 @@ class BrowsePage(ttk.Frame):
         self._update_selection()
 
     def reset_filters(self):
-        self.modality.set("all")
-        self.lot.set("all")
-        self.individual.set("all")
-        self.magnification.set("all")
-        self.illumination_angle.set("all")
-        self.exposure_time.set("all")
+        self.modality.set("Tous")
+        self.lot.set("Tous")
+        self.individual.set("Tous")
+        self.magnification.set("Tous")
+        self.illumination_angle.set("Tous")
+        self.exposure_time.set("Tous")
         self.refresh()

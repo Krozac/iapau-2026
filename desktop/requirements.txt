@@ -4,3 +4,6 @@
 # Desktop dependencies are standard-library Tkinter.
 # Install pandas, openpyxl, pydantic, numpy, scipy, scikit-image,
 # opencv-python and matplotlib through the core package/dependencies.
+
+cairosvg
+tkinter
