@@ -54,7 +54,6 @@ class FilterPipeline:
 
             print(f"[SAVED] NPZ: {source_path}")
 
-        # Export visual representations
         store.save_visualizations(
             source_path,
             image,
