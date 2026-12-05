@@ -6,4 +6,3 @@
 # opencv-python and matplotlib through the core package/dependencies.
 
 cairosvg
-tkinter

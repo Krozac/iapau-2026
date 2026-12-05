@@ -33,8 +33,8 @@ FILTERS = {
         },
     },
     "macro": {
-        "Descripteurs d'iridescence": {"description": "À venir : décrit les variations de couleur et de réflectance selon l’angle.", "parameters": {}},
-        "Estimation de la carte des normales": {"description": "À venir : estime le relief à partir d’une série complète de réflectance.", "parameters": {}},
+        "Descripteurs d'iridescence": {"description": "Calcule, par pixel et par canal RGB, la moyenne, la variation et la modulation colorimétrique selon les angles d’éclairage.", "parameters": {}},
+        "Estimation de la carte des normales": {"description": "Estime une normale dans le plan commun d’éclairage. Hypothèse : réponse lambertienne et angles d’incidence correctement renseignés ; la composante perpendiculaire au plan est supposée nulle.", "parameters": {}},
     },
 }
 

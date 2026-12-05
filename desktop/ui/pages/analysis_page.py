@@ -10,6 +10,9 @@ from core.filters.gabor import GaborFilter
 from core.filters.lbp import LBPFilter
 from core.filters.structure_tensor import StructureTensorFilter
 from core.filters.laws import LawsTextureFilter
+from core.filters.macro import IridescenceDescriptorFilter, PlanarNormalFilter
+from core.pipelines.macro import MacroSeriesPipeline
+from core.training_dataset import write_combined_dataset_metadata
 
 
 MICRO_FILTERS = {
@@ -17,6 +20,11 @@ MICRO_FILTERS = {
     "LBP": LBPFilter,
     "Tenseur de structure": StructureTensorFilter,
     "Lois de Laws": LawsTextureFilter,
+}
+
+MACRO_FILTERS = {
+    "Descripteurs d'iridescence": IridescenceDescriptorFilter,
+    "Estimation de la carte des normales": PlanarNormalFilter,
 }
 
 
@@ -53,11 +61,16 @@ class AnalysisPage(ttk.Frame):
         output_frame = ttk.LabelFrame(self, text="Dossier de destination", padding=12)
         output_frame.pack(fill="x", pady=(0, 10))
         self.output_dir = tk.StringVar()
+        self.dataset_name = tk.StringVar(value="nacre_training_dataset")
         output_frame.columnconfigure(0, weight=1)
         ttk.Entry(output_frame, textvariable=self.output_dir).grid(
             row=0, column=0, sticky="ew", padx=(0, 8))
         ttk.Button(output_frame, text="Parcourir…", command=self._browse_output).grid(
             row=0, column=1)
+        ttk.Label(output_frame, text="Nom du dossier du jeu de données").grid(
+            row=1, column=0, sticky="w", pady=(8, 0))
+        ttk.Entry(output_frame, textvariable=self.dataset_name).grid(
+            row=2, column=0, columnspan=2, sticky="ew", pady=(3, 0))
 
         self.save_png = tk.BooleanVar(value=False)
         ttk.Checkbutton(
@@ -77,6 +90,12 @@ class AnalysisPage(ttk.Frame):
             worker_frame, text="(4 est une valeur de départ prudente)",
             foreground="gray",
         ).pack(side="left")
+        ttk.Label(worker_frame, text="  Taille max. macro (px) :").pack(side="left")
+        self.macro_max_dimension = tk.IntVar(value=1600)
+        ttk.Spinbox(
+            worker_frame, from_=256, to=8192, increment=256, width=7,
+            textvariable=self.macro_max_dimension,
+        ).pack(side="left", padx=(6, 0))
 
         self.progress = tk.StringVar(value="Prêt.")
         ttk.Label(self, textvariable=self.progress).pack(anchor="w", pady=(0, 8))
@@ -85,9 +104,9 @@ class AnalysisPage(ttk.Frame):
         self.run_button.pack(anchor="w")
         ttk.Label(
             self,
-            text=("L’export crée un jeu de données d’entraînement autonome pour les images micro : archives NPZ de caractéristiques, "
-                  "étiquettes taxonomiques, manifeste, paramètres des filtres et fichier README. "
-                  "L’export des images macro n’est pas encore disponible."),
+            text=("L’export micro produit les caractéristiques par image et les étiquettes. "
+                  "L’export macro traite les acquisitions en séries par échantillon et produit "
+                  "un fichier NPZ avec les images, les cartes calculées et les métadonnées."),
             wraplength=850, foreground="gray",
         ).pack(anchor="w", pady=(12, 0))
 
@@ -111,7 +130,7 @@ class AnalysisPage(ttk.Frame):
             f"Images macro : {macro_count}\n\n"
             f"Filtres micro : {', '.join(filters['micro']) or 'Aucun'}\n"
             f"Filtres macro : {', '.join(filters['macro']) or 'Aucun'}\n\n"
-            f"Destination : {self.output_dir.get() or 'Non sélectionnée'}"
+            f"Destination : {Path(self.output_dir.get()) / self.dataset_name.get().strip() if self.output_dir.get() else 'Non sélectionnée'}"
         )
         self.state.output_dir = self.output_dir.get()
         self.state.selected_filters = filters
@@ -130,6 +149,17 @@ class AnalysisPage(ttk.Frame):
         if not output:
             messagebox.showwarning("Destination requise", "Choisissez un dossier de destination.")
             return
+        dataset_name = self.dataset_name.get().strip()
+        invalid_name_chars = '<>:"/\\|?*'
+        if (not dataset_name or dataset_name in (".", "..")
+                or any(char in dataset_name for char in invalid_name_chars)
+                or dataset_name.endswith((".", " "))):
+            messagebox.showerror(
+                "Nom de dossier invalide",
+                "Saisissez un nom valide, sans séparateur de chemin ni caractère réservé.",
+            )
+            return
+        self.dataset_name.set(dataset_name)
         try:
             config = self.get_filter_configuration()
             micro_filters = build_micro_filters(config["micro"])
@@ -155,22 +185,26 @@ class AnalysisPage(ttk.Frame):
             if not messagebox.askyesno("Précision de stockage réduite", warning, icon="warning"):
                 return
 
+        macro_filter_instances = []
+        try:
+            for name, params in config["macro"].items():
+                macro_filter_instances.append(MACRO_FILTERS[name](**params))
+        except Exception as exc:
+            messagebox.showerror("Paramètres des filtres macro", str(exc))
+            return
+
         micro_records = [r for r in selected if r.modality.value == "micro"]
         macro_records = [r for r in selected if r.modality.value == "macro"]
         if not micro_filters and micro_records:
             messagebox.showwarning("Aucun filtre micro", "Activez au moins un filtre micro.")
             return
-        if macro_records:
-            messagebox.showwarning(
-                "Images macro exclues",
-                f"{len(macro_records)} images macro sélectionnées ne seront pas exportées. "
-                "L’export actuel prend uniquement en charge les images micro. "
-                "Sélectionnez des images micro pour créer ce jeu de données.",
-            )
-        if not micro_records:
+        if macro_records and not macro_filter_instances:
+            messagebox.showwarning("Aucun filtre macro", "Activez au moins un filtre macro.")
+            return
+        if not micro_records and not macro_records:
             messagebox.showinfo(
-                "Aucune image micro",
-                "L’export actuel prend uniquement en charge les images micro.",
+                "Aucune image sélectionnée",
+                "Sélectionnez des images micro ou macro dans le catalogue.",
             )
             return
 
@@ -192,39 +226,75 @@ class AnalysisPage(ttk.Frame):
                 "aucun recadrage ne sera appliqué.",
                 "WARNING",
             )
-        dataset_root = Path(output) / "nacre_training_dataset"
+        dataset_root = Path(output) / dataset_name
         if dataset_root.exists() and any(dataset_root.iterdir()):
-            dataset_root = Path(output) / (
-                "nacre_training_dataset_" + __import__("datetime").datetime.now().strftime("%Y%m%d_%H%M%S")
+            self.running = False
+            self.run_button.configure(state="normal")
+            messagebox.showerror(
+                "Dossier déjà utilisé",
+                f"Le dossier « {dataset_name} » contient déjà des fichiers. Choisissez un autre nom pour préserver son contenu.",
             )
+            return
         Thread(
             target=self._worker,
             args=(micro_records, micro_filters, dataset_root,
+                  macro_records, macro_filter_instances,
                   self.save_png.get(), self.max_workers.get(),
+                  self.macro_max_dimension.get(),
                   self.state.dataset.images_root, self.state.dataset.source_csv,
-                  len(macro_records), roi_config),
+                  list(selected),
+                  roi_config),
             daemon=True,
         ).start()
 
     def _worker(self, micro_records, micro_filters, dataset_root,
-                save_png, max_workers, images_root, source_csv, skipped_macro,
-                roi_config):
+                macro_records, macro_filters,
+                save_png, max_workers, macro_max_dimension,
+                images_root, source_csv, selected_records, roi_config):
         try:
-            exporter = DatasetExporter(
+            micro_result = None
+            macro_result = None
+            if micro_records:
+                exporter = DatasetExporter(
+                    output_dir=dataset_root / "micro",
+                    filters=micro_filters,
+                    save_visualizations=save_png,
+                    compress=True,
+                    use_cache=False,
+                    max_workers=max_workers,
+                    roi_config=roi_config,
+                )
+                micro_result = exporter.export(
+                    micro_records, images_root, source_csv=source_csv,
+                    progress_callback=lambda i, total, record, status:
+                        self.events.put(("progress", i, total, record.filename, status)),
+                )
+            if macro_records:
+                pipeline = MacroSeriesPipeline(
+                    filters=macro_filters,
+                    output_dir=dataset_root / "macro",
+                    experiment="",
+                    save_visualizations=save_png,
+                    max_dimension=macro_max_dimension,
+                    compress=False,
+                )
+                macro_result = pipeline.process(
+                    macro_records, images_root,
+                    progress_callback=lambda i, total, series_id, status:
+                        self.events.put(("progress", i, total, series_id, status)),
+                )
+            combined_result = write_combined_dataset_metadata(
                 output_dir=dataset_root,
-                filters=micro_filters,
-                save_visualizations=save_png,
-                compress=True,
-                use_cache=False,
-                max_workers=max_workers,
+                micro_result=micro_result,
+                macro_result=macro_result,
+                selected_records=selected_records,
+                micro_filters=micro_filters,
+                macro_filters=macro_filters,
+                source_csv=source_csv,
                 roi_config=roi_config,
+                macro_max_dimension=macro_max_dimension,
             )
-            result = exporter.export(
-                micro_records, images_root, source_csv=source_csv,
-                progress_callback=lambda i, total, record, status:
-                    self.events.put(("progress", i, total, record.filename, status)),
-            )
-            self.events.put(("complete", result, skipped_macro))
+            self.events.put(("complete", micro_result, macro_result, combined_result))
         except Exception as exc:
             self.events.put(("fatal", str(exc)))
 
@@ -236,22 +306,23 @@ class AnalysisPage(ttk.Frame):
                     _, i, total, filename, status = event
                     self.progress.set(f"{i}/{total}: {filename} — {status}")
                 elif event[0] == "complete":
-                    _, result, skipped_macro = event
+                    _, micro_result, macro_result, combined_result = event
                     self.running = False
                     self.run_button.configure(state="normal")
-                    self.progress.set(
-                        f"Terminé : {result['processed']} traitées, "
-                        f"{result['failed']} en échec ; {skipped_macro} images macro ignorées."
-                    )
-                    self.log.write(
-                        f"Jeu de données créé : {result['processed']} traitées, "
-                        f"{result['failed']} en échec. Destination : {result['dataset_dir']}"
-                    )
-                    for error in result["errors"]:
-                        self.log.write(f"{error['source']}: {error['error']}", "ERROR")
+                    summaries = []
+                    for label, result in (("Micro", micro_result), ("Macro", macro_result)):
+                        if result is None:
+                            continue
+                        processed = result["processed"]
+                        failed = result["failed"]
+                        summaries.append(f"{label} : {processed} traitées, {failed} en échec")
+                        for error in result["errors"]:
+                            self.log.write(f"{error.get('source', error.get('series_id'))}: {error['error']}", "ERROR")
+                    self.progress.set("Terminé : " + " ; ".join(summaries))
+                    self.log.write(self.progress.get())
                     messagebox.showinfo(
-                        "Jeu de données créé",
-                        self.progress.get() + f"\n\nJeu de données : {result['dataset_dir']}",
+                        "Export terminé",
+                        self.progress.get() + f"\n\nJeu de données : {combined_result['dataset_dir']}",
                     )
                 elif event[0] == "fatal":
                     self.running = False
