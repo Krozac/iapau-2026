@@ -100,7 +100,6 @@ class DatasetPage(ttk.Frame):
                 if event[0] == "loaded":
                     _, dataset, errors = event
                     self.state.dataset = dataset
-                    self.state.loader_errors = errors
                     report = dataset.validation_report
                     summary = dataset.summary()
 

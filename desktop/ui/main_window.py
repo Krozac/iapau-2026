@@ -279,7 +279,7 @@ class MainWindow:
     def _show_page(self, page_key):
         if self._current_page == "filters":
             try:
-                self.filters_page.persist_configuration()
+                self.filters_page.get_configuration()
             except (ValueError, TypeError) as exc:
                 self.log.write(f"Paramètres de filtre invalides : {exc}", "WARNING")
 

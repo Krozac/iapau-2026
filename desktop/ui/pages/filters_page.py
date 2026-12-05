@@ -152,6 +152,3 @@ class FiltersPage(ttk.Frame):
                         params[key] = raw
                 result[modality][name] = params
         return result
-
-    def persist_configuration(self):
-        self.state.selected_filters = self.get_configuration()

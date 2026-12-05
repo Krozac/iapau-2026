@@ -101,7 +101,6 @@ class AnalysisPage(ttk.Frame):
         path = filedialog.askdirectory(title="Sélectionner le dossier de destination")
         if path:
             self.output_dir.set(path)
-            self.state.output_dir = path
 
     def refresh(self):
         selected = self.state.selected_records
@@ -119,8 +118,6 @@ class AnalysisPage(ttk.Frame):
             f"Filtres macro : {', '.join(filters['macro']) or 'Aucun'}\n\n"
             f"Destination : {Path(self.output_dir.get()) / self.dataset_name.get().strip() if self.output_dir.get() else 'Non sélectionnée'}"
         )
-        self.state.output_dir = self.output_dir.get()
-        self.state.selected_filters = filters
 
     def run_analysis(self):
         if self.running:
@@ -207,8 +204,6 @@ class AnalysisPage(ttk.Frame):
         self.running = True
         self.run_button.configure(state="disabled")
         self.progress.set("Préparation de l’export du jeu de données…")
-        self.state.output_dir = output
-        self.state.selected_filters = config
 
         project_root = Path(__file__).resolve().parents[3]
         preprocessing_config_path = project_root / "configs" / "filters.yaml"
