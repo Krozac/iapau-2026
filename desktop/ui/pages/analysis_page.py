@@ -5,6 +5,7 @@ from threading import Thread
 from queue import Queue, Empty
 
 from core import DatasetExporter
+from core.preprocessing.config import load_config
 from core.filters.gabor import GaborFilter
 from core.filters.lbp import LBPFilter
 from core.filters.structure_tensor import StructureTensorFilter
@@ -175,9 +176,22 @@ class AnalysisPage(ttk.Frame):
 
         self.running = True
         self.run_button.configure(state="disabled")
-        self.progress.set("Préparation de l?export du jeu de données?")
+        self.progress.set("Préparation de l’export du jeu de données…")
         self.state.output_dir = output
         self.state.selected_filters = config
+        # The YAML file is the editable source of truth for preprocessing settings.
+        project_root = Path(__file__).resolve().parents[3]
+        preprocessing_config_path = project_root / "configs" / "filters.yaml"
+        try:
+            file_config = load_config(preprocessing_config_path)
+            roi_config = file_config.get("micro_preprocessing", {}).get("roi_crop", {})
+        except FileNotFoundError:
+            roi_config = {}
+            self.log.write(
+                f"Configuration ROI introuvable : {preprocessing_config_path}; "
+                "aucun recadrage ne sera appliqué.",
+                "WARNING",
+            )
         dataset_root = Path(output) / "nacre_training_dataset"
         if dataset_root.exists() and any(dataset_root.iterdir()):
             dataset_root = Path(output) / (
@@ -188,12 +202,13 @@ class AnalysisPage(ttk.Frame):
             args=(micro_records, micro_filters, dataset_root,
                   self.save_png.get(), self.max_workers.get(),
                   self.state.dataset.images_root, self.state.dataset.source_csv,
-                  len(macro_records)),
+                  len(macro_records), roi_config),
             daemon=True,
         ).start()
 
     def _worker(self, micro_records, micro_filters, dataset_root,
-                save_png, max_workers, images_root, source_csv, skipped_macro):
+                save_png, max_workers, images_root, source_csv, skipped_macro,
+                roi_config):
         try:
             exporter = DatasetExporter(
                 output_dir=dataset_root,
@@ -202,6 +217,7 @@ class AnalysisPage(ttk.Frame):
                 compress=True,
                 use_cache=False,
                 max_workers=max_workers,
+                roi_config=roi_config,
             )
             result = exporter.export(
                 micro_records, images_root, source_csv=source_csv,

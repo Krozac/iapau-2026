@@ -3,6 +3,7 @@ from pathlib import Path
 from ..preprocessing.loader import ImageLoader
 from ..preprocessing.pipeline import FilterPipeline
 from ..preprocessing.storage import FeatureStore
+from ..preprocessing.roi import crop_micro_roi
 
 
 class MicroImagePipeline:
@@ -10,7 +11,7 @@ class MicroImagePipeline:
     def __init__(
         self, filters, output_dir, experiment="micro",
         loader=None, save_visualizations=False, save_montage=False,
-        use_cache=True, compress=True, write_manifest=True,
+        use_cache=True, compress=True, write_manifest=True, roi_config=None,
     ):
         self.pipeline = FilterPipeline(filters)
         self.loader = loader or ImageLoader()
@@ -21,6 +22,7 @@ class MicroImagePipeline:
         self.save_visualizations = bool(save_visualizations)
         self.save_montage = bool(save_montage)
         self.use_cache = bool(use_cache)
+        self.roi_config = dict(roi_config or {})
 
     def process_record(self, record, images_root, extra_metadata=None):
         if record.modality.value != "micro":
@@ -28,6 +30,10 @@ class MicroImagePipeline:
 
         image_path = Path(images_root) / record.relative_path
         image = self.loader.load(str(image_path))
+        roi_config = dict(self.roi_config)
+        roi_config["_magnification"] = record.magnification
+        original_shape = image.shape
+        image, applied_margins = crop_micro_roi(image, roi_config)
 
         metadata = {
             "modality": "micro",
@@ -43,6 +49,13 @@ class MicroImagePipeline:
             "exposure_time": record.exposure_time,
             "aperture": record.aperture,
             "taxonomy": record.taxonomy,
+            "preprocessing": {
+                "roi_crop_enabled": self.roi_config.get("enabled", True),
+                "roi_margins_pixels": applied_margins,
+                "original_shape": list(original_shape),
+                "processed_shape": list(image.shape),
+                "magnification": record.magnification,
+            },
             **(extra_metadata or {}),
         }
 
@@ -51,7 +64,12 @@ class MicroImagePipeline:
             source_path=record.relative_path,
             store=self.store,
             metadata=metadata,
-            use_cache=self.use_cache,
+            # Existing caches may have been generated before ROI cropping.
+            # Do not reuse them while cropping is enabled.
+            use_cache=(
+                self.use_cache
+                and not self.roi_config.get("enabled", True)
+            ),
             save_visualizations=self.save_visualizations,
             save_montage=self.save_montage,
         )

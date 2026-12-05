@@ -37,7 +37,7 @@ def _package_version(package):
 
 def _process_micro_record(task):
     """Top-level process worker; returns metadata only, never feature tensors."""
-    index, record, images_root, filters, output_dir, compress, save_visualizations, use_cache = task
+    index, record, images_root, filters, output_dir, compress, save_visualizations, use_cache, roi_config = task
     try:
         # Avoid nested BLAS/OpenMP thread pools when each image already has a
         # dedicated process. threadpoolctl is optional; the pipeline still works
@@ -57,6 +57,7 @@ def _process_micro_record(task):
             use_cache=use_cache,
             compress=compress,
             write_manifest=False,
+            roi_config=roi_config,
         )
         item = pipeline.process_record(record, images_root)
         if limiter is not None:
@@ -95,6 +96,7 @@ class DatasetExporter:
         compress=True,
         use_cache=False,
         max_workers=4,
+        roi_config=None,
     ):
         self.output_dir = Path(output_dir).resolve()
         self.filters = list(filters)
@@ -104,6 +106,7 @@ class DatasetExporter:
         if max_workers is not None and int(max_workers) < 1:
             raise ValueError("max_workers must be at least 1 or None")
         self.max_workers = max_workers
+        self.roi_config = dict(roi_config or {})
 
     @staticmethod
     def _taxonomy_mapping(records):
@@ -149,7 +152,7 @@ class DatasetExporter:
         worker_count = max(1, min(int(worker_count), len(records)))
         tasks = [
             (index, record, str(images_root), self.filters, str(self.output_dir),
-             self.compress, self.save_visualizations, self.use_cache)
+             self.compress, self.save_visualizations, self.use_cache, self.roi_config)
             for index, record in enumerate(records)
         ]
         completed = []
@@ -253,6 +256,7 @@ class DatasetExporter:
             "parallel_workers": worker_count,
             "visualization_pngs": self.save_visualizations,
             "filters": _filter_configuration(self.filters),
+            "micro_preprocessing": {"roi_crop": self.roi_config},
             "taxonomy_fields": list(TAXONOMY_FIELDS),
             "taxonomy_mapping_file": "taxonomy_mapping.json",
             "manifest_file": "manifest.csv",

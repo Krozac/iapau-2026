@@ -36,7 +36,7 @@ class MainWindow:
         """Load an SVG as a Tk image when CairoSVG is available; fail gracefully."""
         path = Path(__file__).resolve().parents[1] / "assets" / "icons" / filename
         if not path.exists():
-            return Aucun
+            return None
         try:
             import cairosvg
             png_data = cairosvg.svg2png(url=str(path), output_width=size, output_height=size)
@@ -44,7 +44,7 @@ class MainWindow:
             self._images[filename] = image
             return image
         except Exception:
-            return Aucun
+            return None
 
     def _build(self):
         self.root.grid_rowconfigure(0, weight=1)

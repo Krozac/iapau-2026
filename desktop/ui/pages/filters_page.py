@@ -51,7 +51,7 @@ class FiltersPage(ttk.Frame):
     def _build(self):
         intro = ttk.Label(
             self,
-            text="Choisissez les filtres et réglez leurs paramètres. Les filtres disponibles dépendent du type d?image.",
+            text="Choisissez les filtres et réglez leurs paramètres. Les filtres disponibles dépendent du type d’image.",
             wraplength=850,
         )
         intro.pack(anchor="w", pady=(0, 6))

@@ -26,3 +26,13 @@ laws:
   window_size: 15
   remove_mean: true
   storage_dtype: uint8
+
+micro_preprocessing:
+  roi_crop:
+    enabled: true
+    default:
+      top: 90
+      bottom: 130
+      left: 0
+      right: 170
+    by_magnification: {}

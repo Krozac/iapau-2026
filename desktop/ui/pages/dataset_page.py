@@ -70,7 +70,7 @@ class DatasetPage(ttk.Frame):
 
         self.loading = True
         self.load_button.configure(state="disabled")
-        self.status.set("Chargement et validation du jeu de données?")
+        self.status.set("Chargement et validation du jeu de données…")
         self.log.write("Chargement du fichier CSV.")
 
         Thread(
