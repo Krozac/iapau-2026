@@ -42,7 +42,7 @@ class DatasetPage(ttk.Frame):
             text=(
                 "Le fichier CSV décrit les images. Le dossier racine sert "
                 "à retrouver les chemins indiqués dans ses lignes. Le jeu de données "
-                "n’est pas copié dans l?application."
+                "n’est pas copié dans l'application."
             ),
             wraplength=800,
             foreground="gray",

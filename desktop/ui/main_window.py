@@ -17,6 +17,14 @@ class MainWindow:
         ("filters", "Filtres"),
         ("analysis", "Analyse"),
     )
+    # Keep one editable asset mapping per navigation entry. database_icon.svg
+    # is the current placeholder until dedicated icons are added.
+    NAV_ICONS = {
+        "dataset": "database_icon.svg",
+        "browse": "gallery_icon.svg",
+        "filters": "filters_icon.svg",
+        "analysis": "analyse_icon.svg",
+    }
 
     def __init__(self, root):
         self.root = root
@@ -34,6 +42,9 @@ class MainWindow:
 
     def _asset_image(self, filename, size):
         """Load an SVG as a Tk image when CairoSVG is available; fail gracefully."""
+        cache_key = (filename, size)
+        if cache_key in self._images:
+            return self._images[cache_key]
         path = Path(__file__).resolve().parents[1] / "assets" / "icons" / filename
         if not path.exists():
             return None
@@ -41,7 +52,7 @@ class MainWindow:
             import cairosvg
             png_data = cairosvg.svg2png(url=str(path), output_width=size, output_height=size)
             image = tk.PhotoImage(data=png_data)
-            self._images[filename] = image
+            self._images[cache_key] = image
             return image
         except Exception:
             return None
@@ -124,7 +135,7 @@ class MainWindow:
         header.grid(row=0, column=0, sticky="ew")
         header.grid_columnconfigure(2, weight=1)
 
-        logo = self._asset_image("nacre_logo.svg", 54)
+        logo = self._asset_image("nacre_logo.svg", 64)
         if logo:
             tk.Label(header, image=logo, bg=COLORS["surface"]).grid(
                 row=0, column=0, sticky="w", padx=(0, 9)
@@ -148,14 +159,18 @@ class MainWindow:
         nav = tk.Frame(parent, bg=COLORS["surface"], padx=20, pady=8,
                        highlightthickness=1, highlightbackground=COLORS["border"])
         nav.grid(row=1, column=0, sticky="ew")
-        icon = self._asset_image("database_icon.svg", 18)
         for column, (key, label) in enumerate(self.PAGES):
+            icon = self._asset_image(self.NAV_ICONS[key], 24)
+            options = {}
+            if icon is not None:
+                options.update(image=icon, compound="left")
             button = tk.Button(
-                nav, text=label, image=icon, compound="left",
+                nav, text=label,
                 command=lambda page=key: self._show_page(page),
                 bg=COLORS["surface"], fg=COLORS["muted"], activebackground=COLORS["accent_soft"],
                 activeforeground=COLORS["text"], relief="flat", bd=0, padx=15, pady=9,
                 font=(FONT, 10), cursor="hand2", highlightthickness=0,
+                **options,
             )
             button.pack(side="left", padx=(0, 5))
             self._nav_buttons[key] = button
