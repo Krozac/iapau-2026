@@ -11,8 +11,15 @@ dependencies = [
     "numpy",
     "scikit-image",
     "opencv-python",
+    "tifffile",
+    "imagecodecs",
     "PyYAML",
     "matplotlib",
+    "joblib",
+    "scikit-learn>=1.9",
+    "pydantic>=2.0",
+    "pandas>=2.0",
+    "openpyxl>=3.1",
 ]
 
 [tool.setuptools.packages.find]

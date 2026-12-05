@@ -1,69 +1,63 @@
+from functools import lru_cache
+
 import numpy as np
-from skimage.filters import gabor
+from scipy.signal import fftconvolve
 from skimage.color import rgb2gray
+from skimage.filters import gabor_kernel
 
 from .base import BaseFilter
 
 
-class GaborFilter(BaseFilter):
+@lru_cache(maxsize=128)
+def _cached_kernel(frequency, theta):
 
+    kernel = gabor_kernel(float(frequency), theta=float(theta))
+    kernel = np.asarray(kernel, dtype=np.complex64)
+    kernel.setflags(write=False)
+    return kernel
+
+
+class GaborFilter(BaseFilter):
     def __init__(
         self,
         frequencies=(0.05, 0.15, 0.25),
-        orientations=(
-            0,
-            np.pi / 4,
-            np.pi / 2,
-            3 * np.pi / 4
-        ),
-        color_mode="grayscale"
+        orientations=(0, np.pi / 4, np.pi / 2, 3 * np.pi / 4),
+        color_mode="grayscale",
     ):
-
         super().__init__("gabor")
-
-        self.frequencies = tuple(frequencies)
-        self.orientations = tuple(orientations)
+        self.frequencies = tuple(float(v) for v in frequencies)
+        self.orientations = tuple(float(v) for v in orientations)
         self.color_mode = color_mode
-
         if color_mode not in ("grayscale", "channels"):
-            raise ValueError(
-                "color_mode must be grayscale or channels"
-            )
+            raise ValueError("color_mode must be grayscale or channels")
+        if not self.frequencies or not self.orientations:
+            raise ValueError("Gabor frequencies and orientations cannot be empty")
+        if any(v <= 0 or v >= 0.5 for v in self.frequencies):
+            raise ValueError("Gabor frequencies must be between 0 and 0.5")
 
     def apply(self, image):
-
         if image.ndim == 2:
-            channels = [image]
-
+            channels = (image,)
         elif self.color_mode == "grayscale":
-            channels = [rgb2gray(image)]
-
+            channels = (rgb2gray(image),)
         else:
-            channels = [
-                image[:, :, 0],
-                image[:, :, 1],
-                image[:, :, 2]
-            ]
+            channels = (image[..., 0], image[..., 1], image[..., 2])
 
-        feature_maps = []
-
+        maps = []
         for channel in channels:
 
+            channel = np.ascontiguousarray(channel, dtype=np.float32)
             for frequency in self.frequencies:
-
                 for theta in self.orientations:
-
-                    real, imaginary = gabor(
+                    kernel = _cached_kernel(frequency, theta)
+                    pad_y = kernel.shape[0] // 2
+                    pad_x = kernel.shape[1] // 2
+                    padded = np.pad(
                         channel,
-                        frequency=frequency,
-                        theta=theta
+                        ((pad_y, pad_y), (pad_x, pad_x)),
+                        mode="symmetric",
                     )
 
-                    magnitude = np.hypot(
-                        real,
-                        imaginary
-                    )
-
-                    feature_maps.append(magnitude)
-
-        return np.stack(feature_maps, axis=-1)
+                    response = fftconvolve(padded, kernel, mode="valid")
+                    maps.append(np.abs(response).astype(np.float32, copy=False))
+        return np.stack(maps, axis=-1)

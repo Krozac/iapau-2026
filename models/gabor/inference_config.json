@@ -1,0 +1,60 @@
+{
+  "format": "nacre-model-inference-config",
+  "format_version": "1.0",
+  "model": "gabor",
+  "filter": {
+    "name": "gabor",
+    "parameters": {
+      "frequencies": [
+        0.05,
+        0.15,
+        0.25
+      ],
+      "orientations": [
+        0,
+        0.785398,
+        1.570796,
+        2.356194
+      ],
+      "color_mode": "grayscale",
+      "storage_dtype": "uint8"
+    }
+  },
+  "filter_parameters_from": "../../configs/filters.yaml",
+  "image_input": {
+    "modality": "micro",
+    "multiple_images_per_individual": true,
+    "roi_crop": {
+      "enabled": true,
+      "default": {
+        "top": 90,
+        "bottom": 130,
+        "left": 0,
+        "right": 170
+      },
+      "by_magnification": {}
+    }
+  },
+  "patch_extraction": {
+    "enabled": true,
+    "patch_width": 256,
+    "patch_height": 256,
+    "patch_count": 24,
+    "selection": "random_without_replacement",
+    "random_seed": 42,
+    "aggregate": "mean_per_image_then_vote_across_images"
+  },
+  "prediction": {
+    "taxonomy_levels": [
+      "classe",
+      "ordre",
+      "famille"
+    ],
+    "confidence_threshold": 0.6,
+    "group_images_as_one_individual": true
+  },
+  "software": {
+    "protocol_version": 1
+  },
+  "model_files_prefix": "gabor"
+}

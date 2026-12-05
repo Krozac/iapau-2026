@@ -1,335 +1,319 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
 from pathlib import Path
-from threading import Thread
-from queue import Queue, Empty
 
-from core import process_directory
-
-from ui.settings_panel import SettingsPanel
+from ui.app_state import AppState
 from ui.log_panel import LogPanel
+from ui.pages.dataset_page import DatasetPage
+from ui.pages.browse_page import BrowsePage
+from ui.pages.filters_page import FiltersPage
+from ui.pages.analysis_page import AnalysisPage
+from ui.pages.identification_page import IdentificationPage
+from ui.theme import COLORS, FONT, apply_theme
 
 
 class MainWindow:
+    PAGES = (
+        ("dataset", "Jeu de données"),
+        ("browse", "Catalogue"),
+        ("filters", "Filtres"),
+        ("analysis", "Analyse"),
+        ("identification", "Identification"),
+    )
+
+    NAV_ICONS = {
+        "dataset": "database_icon.svg",
+        "browse": "gallery_icon.svg",
+        "filters": "filters_icon.svg",
+        "analysis": "analyse_icon.svg",
+        "identification": "analyse_icon.svg",
+    }
 
     def __init__(self, root):
-
         self.root = root
-        self.root.title("Nacre Desktop")
-        self.root.geometry("850x700")
-        self.root.minsize(700, 600)
+        self.root.title("NACRE — Analyse d'images")
+        self.root.geometry("1180x850")
+        self.root.minsize(940, 680)
+        apply_theme(root)
 
-        self.events = Queue()
-        self.processing = False
-
+        self.state = AppState()
+        self._nav_buttons = {}
+        self._current_page = None
+        self._log_visible = True
+        self._images = {}
         self._build()
-        self._poll_events()
 
-        self.log.write("Nacre Desktop initialized.")
-        self.log.write("Ready.")
+    def _asset_image(self, filename, size):
+
+        cache_key = (filename, size)
+        if cache_key in self._images:
+            return self._images[cache_key]
+        path = Path(__file__).resolve().parents[1] / "assets" / "icons" / filename
+        if not path.exists():
+            return None
+        try:
+            import cairosvg
+            png_data = cairosvg.svg2png(url=str(path), output_width=size, output_height=size)
+            image = tk.PhotoImage(data=png_data)
+            self._images[cache_key] = image
+            return image
+        except Exception:
+            return None
 
     def _build(self):
+        self.root.grid_rowconfigure(0, weight=1)
+        self.root.grid_columnconfigure(0, weight=1)
 
-        container = ttk.Frame(
-            self.root,
-            padding=20,
+        shell = tk.Frame(self.root, bg=COLORS["background"])
+        shell.grid(row=0, column=0, sticky="nsew")
+        shell.grid_rowconfigure(2, weight=1)
+        shell.grid_columnconfigure(0, weight=1)
+
+        self._build_header(shell)
+        self._build_navigation(shell)
+
+        content = tk.Frame(shell, bg=COLORS["background"], padx=24, pady=18)
+        content.grid(row=2, column=0, sticky="nsew")
+        content.grid_rowconfigure(1, weight=1)
+        content.grid_columnconfigure(0, weight=1)
+
+        self.page_heading = tk.Label(
+            content, text="Jeu de données", bg=COLORS["background"],
+            fg=COLORS["text"], font=(FONT, 17, "bold"), anchor="w",
         )
-        container.pack(fill="both", expand=True)
+        self.page_heading.grid(row=0, column=0, sticky="ew", pady=(0, 12))
 
-        # Header
-        header = ttk.Frame(container)
-        header.pack(fill="x", pady=(0, 20))
-
-        ttk.Label(
-            header,
-            text="NACRE",
-            font=("Arial", 24, "bold"),
-        ).pack(anchor="w")
-
-        ttk.Label(
-            header,
-            text="Image preprocessing and texture analysis",
-            font=("Arial", 10),
-        ).pack(anchor="w")
-
-        # Settings
-        self.settings = SettingsPanel(container)
-        self.settings.pack(fill="x", pady=(0, 15))
-
-        # Progress
-        progress_frame = ttk.LabelFrame(
-            container,
-            text="Processing",
-            padding=15,
+        page_viewport = tk.Frame(content, bg=COLORS["background"])
+        page_viewport.grid(row=1, column=0, sticky="nsew")
+        page_viewport.grid_rowconfigure(0, weight=1)
+        page_viewport.grid_columnconfigure(0, weight=1)
+        self.page_canvas = tk.Canvas(
+            page_viewport, bg=COLORS["background"], highlightthickness=0,
         )
-        progress_frame.pack(fill="x", pady=(0, 15))
-
-        self.status_var = tk.StringVar(
-            value="Ready"
+        page_scrollbar = tk.Scrollbar(
+            page_viewport, orient="vertical", command=self.page_canvas.yview,
         )
+        self.page_canvas.configure(yscrollcommand=page_scrollbar.set)
+        self.page_canvas.grid(row=0, column=0, sticky="nsew")
+        page_scrollbar.grid(row=0, column=1, sticky="ns")
+        self.page_scrollbar = page_scrollbar
 
-        self.progress_var = tk.DoubleVar(
-            value=0
+        self.page_host = tk.Frame(self.page_canvas, bg=COLORS["background"])
+        self._page_window = self.page_canvas.create_window(
+            (0, 0), window=self.page_host, anchor="nw",
         )
+        self.page_canvas.bind("<Configure>", self._resize_page_host)
+        self.page_host.bind("<Configure>", self._update_page_scrollregion)
+        self.page_host.grid_rowconfigure(0, weight=1)
+        self.page_host.grid_columnconfigure(0, weight=1)
 
-        ttk.Label(
-            progress_frame,
-            textvariable=self.status_var,
-        ).pack(anchor="w", pady=(0, 8))
+        self._build_log_area(shell)
 
-        self.progress = ttk.Progressbar(
-            progress_frame,
-            variable=self.progress_var,
-            maximum=100,
-            mode="determinate",
+        self.dataset_page = DatasetPage(self.page_host, self.state, self.log, self._dataset_loaded)
+        self.browse_page = BrowsePage(self.page_host, self.state, self.log, self._selection_changed)
+        self.filters_page = FiltersPage(self.page_host, self.state, self.log)
+        self.analysis_page = AnalysisPage(
+            self.page_host, self.state, self.log, self.filters_page.get_configuration,
         )
+        self.identification_page = IdentificationPage(self.page_host, self.log)
 
-        self.progress.pack(fill="x")
+        self._pages = {
+            "dataset": self.dataset_page,
+            "browse": self.browse_page,
+            "filters": self.filters_page,
+            "analysis": self.analysis_page,
+            "identification": self.identification_page,
+        }
+        self.root.bind_all("<MouseWheel>", self._on_mousewheel, add="+")
+        self.root.bind_all("<Button-4>", self._on_mousewheel_linux, add="+")
+        self.root.bind_all("<Button-5>", self._on_mousewheel_linux, add="+")
+        for page in self._pages.values():
+            page.grid(row=0, column=0, sticky="nsew")
 
-        self.counter_var = tk.StringVar(
-            value="0 / 0 images"
-        )
+        self._show_page("dataset")
 
-        ttk.Label(
-            progress_frame,
-            textvariable=self.counter_var,
-        ).pack(anchor="e", pady=(5, 0))
+        self.log.write("NACRE Desktop initialisé.")
+        self.log.write("Chargez un jeu de données pour alimenter le catalogue.")
+        self._poll()
 
-        # Controls
-        controls = ttk.Frame(container)
-        controls.pack(fill="x", pady=(0, 15))
+    def _build_header(self, parent):
+        header = tk.Frame(parent, bg=COLORS["surface"], padx=24, pady=13,
+                          highlightthickness=1, highlightbackground=COLORS["border"])
+        header.grid(row=0, column=0, sticky="ew")
+        header.grid_columnconfigure(2, weight=1)
 
-        self.start_button = ttk.Button(
-            controls,
-            text="Start processing",
-            command=self.start_processing,
-        )
-        self.start_button.pack(side="left")
-
-        self.clear_button = ttk.Button(
-            controls,
-            text="Clear log",
-            command=self.clear_log,
-        )
-        self.clear_button.pack(side="right")
-
-        # Log
-        self.log = LogPanel(container)
-        self.log.pack(fill="both", expand=True)
-
-    def start_processing(self):
-
-        if self.processing:
-            return
-
-        settings = self.settings.get_settings()
-
-        # Validate settings
-        if not settings["input_dir"]:
-            messagebox.showerror(
-                "Missing input",
-                "Please select an input directory.",
+        logo = self._asset_image("nacre_logo.svg", 64)
+        if logo:
+            tk.Label(header, image=logo, bg=COLORS["surface"]).grid(
+                row=0, column=0, sticky="w", padx=(0, 9)
             )
-            return
+        tk.Label(
+            header, text="NACRE", bg=COLORS["surface"], fg=COLORS["text"],
+            font=(FONT, 21, "bold"),
+        ).grid(row=0, column=1, sticky="w")
 
-        if not settings["config_path"]:
-            messagebox.showerror(
-                "Missing configuration",
-                "Please select a YAML configuration.",
+        tk.Label(
+            header, text="Prétraitement d'images · Analyse de textures",
+            bg=COLORS["surface"], fg=COLORS["muted"], font=(FONT, 10),
+        ).grid(row=0, column=2, sticky="w", padx=(18, 0), pady=(7, 0))
+
+        tk.Label(
+            header, text="DATA CHALLENGE 2026", bg=COLORS["surface"],
+            fg=COLORS["accent_dark"], font=(FONT, 8, "bold"),
+        ).grid(row=0, column=3, sticky="e", padx=(12, 0))
+
+    def _build_navigation(self, parent):
+        nav = tk.Frame(parent, bg=COLORS["surface"], padx=20, pady=8,
+                       highlightthickness=1, highlightbackground=COLORS["border"])
+        nav.grid(row=1, column=0, sticky="ew")
+        for column, (key, label) in enumerate(self.PAGES):
+            icon = self._asset_image(self.NAV_ICONS[key], 24)
+            options = {}
+            if icon is not None:
+                options.update(image=icon, compound="left")
+            button = tk.Button(
+                nav, text=label,
+                command=lambda page=key: self._show_page(page),
+                bg=COLORS["surface"], fg=COLORS["muted"], activebackground=COLORS["accent_soft"],
+                activeforeground=COLORS["text"], relief="flat", bd=0, padx=15, pady=9,
+                font=(FONT, 10), cursor="hand2", highlightthickness=0,
+                **options,
             )
-            return
+            button.pack(side="left", padx=(0, 5))
+            self._nav_buttons[key] = button
 
-        if not settings["output_dir"]:
-            messagebox.showerror(
-                "Missing output",
-                "Please select an output directory.",
-            )
-            return
+    def _build_log_area(self, parent):
+        footer = tk.Frame(parent, bg=COLORS["background"], padx=24)
+        footer.grid(row=3, column=0, sticky="ew", pady=(0, 14))
+        footer.grid_columnconfigure(0, weight=1)
 
-        if not settings["experiment"]:
-            messagebox.showerror(
-                "Missing experiment name",
-                "Please enter an experiment name.",
-            )
-            return
-
-        input_dir = Path(settings["input_dir"])
-        config_path = Path(settings["config_path"])
-
-        if not input_dir.is_dir():
-            messagebox.showerror(
-                "Invalid input",
-                "The selected input directory does not exist.",
-            )
-            return
-
-        if not config_path.is_file():
-            messagebox.showerror(
-                "Invalid configuration",
-                "The selected configuration file does not exist.",
-            )
-            return
-
-        self.processing = True
-        self.start_button.configure(state="disabled")
-
-        self.progress_var.set(0)
-        self.counter_var.set("0 / 0 images")
-        self.status_var.set("Starting processing...")
-
-        self.log.write("Starting dataset processing.")
-
-        worker = Thread(
-            target=self._processing_worker,
-            args=(settings,),
-            daemon=True,
+        bar = tk.Frame(footer, bg=COLORS["background"])
+        bar.grid(row=0, column=0, sticky="ew")
+        tk.Label(bar, text="JOURNAL D'APPLICATION", bg=COLORS["background"],
+                 fg=COLORS["muted"], font=(FONT, 8, "bold")).pack(side="left")
+        self.log_toggle = tk.Button(
+            bar, text="Masquer  ▾", command=self._toggle_log,
+            bg=COLORS["background"], fg=COLORS["accent_dark"], relief="flat",
+            bd=0, padx=8, font=(FONT, 9), cursor="hand2",
         )
+        self.log_toggle.pack(side="right")
 
-        worker.start()
+        self.log_container = tk.Frame(footer, bg=COLORS["surface"],
+                                      highlightthickness=1, highlightbackground=COLORS["border"])
+        self.log_container.grid(row=1, column=0, sticky="ew", pady=(6, 0))
+        self.log = LogPanel(self.log_container, height=4)
+        self.log.pack(fill="both", expand=True, padx=7, pady=7)
 
-    def _processing_worker(self, settings):
+    def _toggle_log(self):
+        self._log_visible = not self._log_visible
+        if self._log_visible:
+            self.log_container.grid()
+            self.log_toggle.configure(text="Masquer  ▾")
+        else:
+            self.log_container.grid_remove()
+            self.log_toggle.configure(text="Afficher  ▸")
 
-        def progress_callback(
-            completed,
-            total,
-            image_path,
-            status,
-        ):
-            self.events.put((
-                "progress",
-                completed,
-                total,
-                image_path,
-                status,
-            ))
+    def _resize_page_host(self, event):
+        self.page_canvas.itemconfigure(self._page_window, width=event.width)
+        self.page_canvas.configure(scrollregion=self.page_canvas.bbox("all"))
 
-        try:
+    def _update_page_scrollregion(self, _event=None):
+        self.page_canvas.configure(scrollregion=self.page_canvas.bbox("all"))
 
-            result = process_directory(
-                input_dir=settings["input_dir"],
-                config_path=settings["config_path"],
-                output_dir=settings["output_dir"],
-                experiment=settings["experiment"],
-                recursive=settings["recursive"],
-                progress_callback=progress_callback,
+    @staticmethod
+    def _is_descendant(widget, ancestor):
+        while widget is not None:
+            if widget is ancestor:
+                return True
+            widget = getattr(widget, "master", None)
+        return False
+
+    @staticmethod
+    def _canvas_can_scroll(canvas, units):
+        first, last = canvas.yview()
+        if last - first >= 0.999:
+            return False
+        if units < 0 and first <= 0:
+            return False
+        if units > 0 and last >= 1:
+            return False
+        return True
+
+    def _on_mousewheel(self, event):
+        delta = event.delta
+        if not delta:
+            return None
+        units = -int(delta / 120) if abs(delta) >= 120 else (-1 if delta > 0 else 1)
+        return self._route_mousewheel(event, units)
+
+    def _on_mousewheel_linux(self, event):
+        units = -1 if event.num == 4 else 1
+        return self._route_mousewheel(event, units)
+
+    def _route_mousewheel(self, event, units):
+        widget = self.root.winfo_containing(event.x_root, event.y_root)
+        if widget is None:
+            return None
+
+        in_page = (
+            self._is_descendant(widget, self.page_host)
+            or self._is_descendant(widget, self.page_scrollbar)
+        )
+        if not in_page:
+            return None
+
+        if self._current_page == "filters":
+            for canvas, content, scrollbar in self.filters_page.scroll_areas:
+                inside_area = any(
+                    self._is_descendant(widget, ancestor)
+                    for ancestor in (canvas, content, scrollbar)
+                )
+                if inside_area and self._canvas_can_scroll(canvas, units):
+                    canvas.yview_scroll(units, "units")
+                    return "break"
+
+        if self._canvas_can_scroll(self.page_canvas, units):
+            self.page_canvas.yview_scroll(units, "units")
+            return "break"
+        return None
+
+    def _show_page(self, page_key):
+        if self._current_page == "filters":
+            try:
+                self.filters_page.get_configuration()
+            except (ValueError, TypeError) as exc:
+                self.log.write(f"Paramètres de filtre invalides : {exc}", "WARNING")
+
+        page = self._pages[page_key]
+        page.tkraise()
+        self.page_canvas.yview_moveto(0)
+        self._current_page = page_key
+        labels = dict(self.PAGES)
+        self.page_heading.configure(text=labels[page_key])
+
+        for key, button in self._nav_buttons.items():
+            active = key == page_key
+            button.configure(
+                bg=COLORS["accent_soft"] if active else COLORS["surface"],
+                fg=COLORS["accent_dark"] if active else COLORS["muted"],
+                font=(FONT, 10, "bold" if active else "normal"),
             )
 
-            self.events.put((
-                "complete",
-                result,
-            ))
+        if page_key == "analysis":
+            try:
+                self.analysis_page.refresh()
+            except (ValueError, TypeError) as exc:
+                self.log.write(f"Impossible d'actualiser l'analyse : {exc}", "WARNING")
 
-        except Exception as exc:
+    def _dataset_loaded(self):
+        self.browse_page.set_dataset()
+        self._show_page("browse")
+        self.log.write("Le catalogue est prêt.")
 
-            self.events.put((
-                "fatal_error",
-                str(exc),
-            ))
+    def _selection_changed(self):
+        self.analysis_page.refresh()
 
-    def _poll_events(self):
-
-        try:
-
-            while True:
-
-                event = self.events.get_nowait()
-                event_type = event[0]
-
-                if event_type == "progress":
-
-                    _, completed, total, image_path, status = event
-
-                    percentage = (
-                        completed / total * 100
-                        if total else 0
-                    )
-
-                    self.progress_var.set(percentage)
-
-                    self.counter_var.set(
-                        f"{completed} / {total} images"
-                    )
-
-                    self.status_var.set(
-                        f"Processing: {image_path.name}"
-                    )
-
-                    level = (
-                        "INFO" if status == "success"
-                        else "ERROR"
-                    )
-
-                    self.log.write(
-                        f"{image_path.name}: {status}",
-                        level,
-                    )
-
-                elif event_type == "complete":
-
-                    _, result = event
-
-                    self.processing = False
-                    self.start_button.configure(
-                        state="normal"
-                    )
-
-                    self.progress_var.set(100)
-
-                    self.status_var.set(
-                        "Processing completed."
-                    )
-
-                    self.log.write(
-                        "Processing finished."
-                    )
-
-                    self.log.write(
-                        f"Total: {result['total']}"
-                    )
-
-                    self.log.write(
-                        f"Processed: {result['processed']}"
-                    )
-
-                    self.log.write(
-                        f"Failed: {result['failed']}"
-                    )
-
-                    if result["failed"]:
-                        self.status_var.set(
-                            "Completed with errors."
-                        )
-
-                elif event_type == "fatal_error":
-
-                    _, error = event
-
-                    self.processing = False
-                    self.start_button.configure(
-                        state="normal"
-                    )
-
-                    self.status_var.set(
-                        "Processing failed."
-                    )
-
-                    self.log.write(
-                        error,
-                        "ERROR",
-                    )
-
-                    messagebox.showerror(
-                        "Processing error",
-                        error,
-                    )
-
-        except Empty:
-            pass
-
-        self.root.after(
-            100,
-            self._poll_events,
-        )
-
-    def clear_log(self):
-        self.log.clear()
+    def _poll(self):
+        self.dataset_page.poll()
+        self.analysis_page.poll()
+        self.identification_page.poll()
+        self.root.after(100, self._poll)

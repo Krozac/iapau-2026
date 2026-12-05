@@ -11,9 +11,28 @@ gabor:
     - 2.356194
 
   color_mode: grayscale
-
+  storage_dtype: uint8
 
 lbp:
   points: 8
   radius: 1
   method: uniform
+
+structure_tensor:
+  sigma: 1.0
+  storage_dtype: uint8
+
+laws:
+  window_size: 15
+  remove_mean: true
+  storage_dtype: uint8
+
+micro_preprocessing:
+  roi_crop:
+    enabled: true
+    default:
+      top: 90
+      bottom: 130
+      left: 0
+      right: 170
+    by_magnification: {}

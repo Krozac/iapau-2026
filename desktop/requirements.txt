@@ -1,2 +1,8 @@
-# Nacre Core is installed separately:
-# python3 -m pip install -e ../core
+# Install the core package separately from the project root:
+# python -m pip install -e ./core
+#
+# Desktop dependencies are standard-library Tkinter.
+# Install pandas, openpyxl, pydantic, numpy, scipy, scikit-image,
+# opencv-python and matplotlib through the core package/dependencies.
+
+cairosvg
