@@ -4,7 +4,6 @@ from pathlib import Path
 from threading import Thread
 from queue import Queue, Empty
 
-from core.dataset import CSVDatasetLoader
 from ui.settings_panel import SettingsPanel
 
 
@@ -81,6 +80,7 @@ class DatasetPage(ttk.Frame):
 
     def _worker(self, settings):
         try:
+            from core.dataset import CSVDatasetLoader
             loader = CSVDatasetLoader()
             dataset = loader.load(
                 csv_path=settings["csv_path"],

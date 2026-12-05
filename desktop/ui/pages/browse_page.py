@@ -9,6 +9,12 @@ class BrowsePage(ttk.Frame):
         self.log = log
         self.on_selection_changed = on_selection_changed
         self._records_by_iid = {}
+        self._render_generation = 0
+        self._selection_generation = 0
+        self._render_records = []
+        self._render_selected_ids = set()
+        self._rendering = False
+        self._selection_operation = False
         self._build()
 
     def _build(self):
@@ -82,10 +88,14 @@ class BrowsePage(ttk.Frame):
         bottom.pack(fill="x", pady=(10, 0))
         self.selection_text = tk.StringVar(value="0 image sélectionnée")
         ttk.Label(bottom, textvariable=self.selection_text).pack(side="left")
-        ttk.Button(bottom, text="Tout sélectionner",
-                   command=self.select_all_visible).pack(side="right", padx=4)
-        ttk.Button(bottom, text="Effacer la sélection",
-                   command=self.clear_selection).pack(side="right")
+        self.select_all_button = ttk.Button(
+            bottom, text="Tout sélectionner", command=self.select_all_visible,
+        )
+        self.select_all_button.pack(side="right", padx=4)
+        self.clear_selection_button = ttk.Button(
+            bottom, text="Effacer la sélection", command=self.clear_selection,
+        )
+        self.clear_selection_button.pack(side="right")
 
         self.tree.bind("<<TreeviewSelect>>", self._selection_changed)
 
@@ -129,29 +139,52 @@ class BrowsePage(ttk.Frame):
         if self.state.dataset is None:
             return []
 
-        records = self.state.dataset.records
-        if self.modality.get() != "Tous":
-            records = [r for r in records if r.modality.value == self.modality.get().lower()]
-        if self.lot.get() != "Tous":
-            records = [r for r in records if str(r.lot) == self.lot.get()]
-        if self.individual.get() != "Tous":
-            records = [r for r in records if r.individual_id == self.individual.get()]
-        if self.magnification.get() != "Tous":
-            records = [r for r in records if r.magnification == self.magnification.get()]
-        if self.illumination_angle.get() != "Tous":
-            angle = float(self.illumination_angle.get())
-            records = [r for r in records if r.illumination_angle == angle]
-        if self.exposure_time.get() != "Tous":
-            records = [r for r in records if r.exposure_time == self.exposure_time.get()]
-        return records
+        modality = self.modality.get().lower()
+        lot = self.lot.get()
+        individual = self.individual.get()
+        magnification = self.magnification.get()
+        angle = None if self.illumination_angle.get() == "Tous" else float(self.illumination_angle.get())
+        exposure = self.exposure_time.get()
+        return [
+            record for record in self.state.dataset.records
+            if (modality == "tous" or record.modality.value == modality)
+            and (lot == "Tous" or str(record.lot) == lot)
+            and (individual == "Tous" or record.individual_id == individual)
+            and (magnification == "Tous" or record.magnification == magnification)
+            and (angle is None or record.illumination_angle == angle)
+            and (exposure == "Tous" or record.exposure_time == exposure)
+        ]
 
     def refresh(self):
-        current_selected = list(self.state.selected_records)
-        for iid in self.tree.get_children():
-            self.tree.delete(iid)
+        self._render_generation += 1
+        generation = self._render_generation
+        self._selection_generation += 1
+        self._selection_operation = False
+        self._rendering = True
+        self.select_all_button.configure(state="disabled")
+        self.clear_selection_button.configure(state="disabled")
+        self._render_selected_ids = {id(record) for record in self.state.selected_records}
+        self._render_records = self._filtered_records()
+        old_rows = self.tree.get_children()
         self._records_by_iid.clear()
+        self._delete_rows_chunk(generation, old_rows, 0)
 
-        for index, record in enumerate(self._filtered_records()):
+    def _delete_rows_chunk(self, generation, rows, position):
+        if generation != self._render_generation:
+            return
+        chunk = rows[position:position + 1500]
+        if chunk:
+            self.tree.delete(*chunk)
+            self.after(1, self._delete_rows_chunk, generation, rows, position + len(chunk))
+            return
+        self._insert_rows_chunk(generation, 0)
+
+    def _insert_rows_chunk(self, generation, position):
+        if generation != self._render_generation:
+            return
+        end = min(position + 400, len(self._render_records))
+        for index in range(position, end):
+            record = self._render_records[index]
             iid = str(index)
             acquisition = record.magnification or "—"
             angle = f"{record.illumination_angle:g}°" if record.illumination_angle is not None else "—"
@@ -163,17 +196,37 @@ class BrowsePage(ttk.Frame):
                 ),
             )
             self._records_by_iid[iid] = record
-
-        # Preserve selection only for records still visible.
-        visible_iids = [
-            iid for iid, record in self._records_by_iid.items()
-            if record in current_selected
+        if end < len(self._render_records):
+            self.selection_text.set(
+                f"Affichage du catalogue : {end}/{len(self._render_records)} images"
+            )
+            self.after(1, self._insert_rows_chunk, generation, end)
+            return
+        selected_iids = [
+            str(index) for index, record in enumerate(self._render_records)
+            if id(record) in self._render_selected_ids
         ]
-        if visible_iids:
-            self.tree.selection_set(visible_iids)
+        self._apply_tree_selection_chunk(generation, selected_iids, 0)
+
+    def _apply_tree_selection_chunk(self, generation, iids, position):
+        if generation != self._render_generation:
+            return
+        chunk = iids[position:position + 1000]
+        if chunk:
+            self.tree.selection_add(*chunk)
+            self._selection_operation = True
+            self.after(1, self._apply_tree_selection_chunk, generation, iids,
+                       position + len(chunk))
+            return
+        self._selection_operation = False
+        self._rendering = False
+        self.select_all_button.configure(state="normal")
+        self.clear_selection_button.configure(state="normal")
         self._update_selection()
 
     def _selection_changed(self, _event=None):
+        if self._rendering or self._selection_operation:
+            return
         self._update_selection()
 
     def _update_selection(self):
@@ -183,19 +236,58 @@ class BrowsePage(ttk.Frame):
             if iid in self._records_by_iid
         ]
         # Keep selections from other modality/filter views too.
-        visible = list(self._records_by_iid.values())
-        retained = [r for r in self.state.selected_records if r not in visible]
+        visible_ids = {id(record) for record in self._records_by_iid.values()}
+        retained = [r for r in self.state.selected_records if id(r) not in visible_ids]
         self.state.selected_records = retained + records
+        self._publish_selection()
+
+    def _publish_selection(self):
         self.selection_text.set(f"{len(self.state.selected_records)} images sélectionnées")
         self.on_selection_changed()
 
     def select_all_visible(self):
-        self.tree.selection_set(self.tree.get_children())
+        if self._rendering or self._selection_operation:
+            return
+        visible = list(self._records_by_iid.values())
+        visible_ids = {id(record) for record in visible}
+        retained = [record for record in self.state.selected_records if id(record) not in visible_ids]
+        self.state.selected_records = retained + visible
+        self._publish_selection()
+        self._selection_generation += 1
+        self._selection_operation = True
+        self._apply_bulk_selection_chunk(
+            self._selection_generation, list(self._records_by_iid), 0, "add",
+        )
+
+    def _apply_bulk_selection_chunk(self, generation, iids, position, operation):
+        if generation != self._selection_generation:
+            return
+        chunk = iids[position:position + 1000]
+        if chunk:
+            if operation == "add":
+                self.tree.selection_add(*chunk)
+            else:
+                self.tree.selection_remove(*chunk)
+            self.after(1, self._apply_bulk_selection_chunk, generation, iids,
+                       position + len(chunk), operation)
+            return
+        self._selection_operation = False
         self._update_selection()
 
     def clear_selection(self):
-        self.tree.selection_remove(self.tree.selection())
-        self._update_selection()
+        if self._rendering or self._selection_operation:
+            return
+        visible_ids = {id(record) for record in self._records_by_iid.values()}
+        self.state.selected_records = [
+            record for record in self.state.selected_records
+            if id(record) not in visible_ids
+        ]
+        self._publish_selection()
+        self._selection_generation += 1
+        self._selection_operation = True
+        self._apply_bulk_selection_chunk(
+            self._selection_generation, list(self._records_by_iid), 0, "remove",
+        )
 
     def reset_filters(self):
         self.modality.set("Tous")

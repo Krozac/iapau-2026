@@ -69,8 +69,27 @@ class MainWindow:
         )
         self.page_heading.grid(row=0, column=0, sticky="ew", pady=(0, 12))
 
-        self.page_host = tk.Frame(content, bg=COLORS["background"])
-        self.page_host.grid(row=1, column=0, sticky="nsew")
+        page_viewport = tk.Frame(content, bg=COLORS["background"])
+        page_viewport.grid(row=1, column=0, sticky="nsew")
+        page_viewport.grid_rowconfigure(0, weight=1)
+        page_viewport.grid_columnconfigure(0, weight=1)
+        self.page_canvas = tk.Canvas(
+            page_viewport, bg=COLORS["background"], highlightthickness=0,
+        )
+        page_scrollbar = tk.Scrollbar(
+            page_viewport, orient="vertical", command=self.page_canvas.yview,
+        )
+        self.page_canvas.configure(yscrollcommand=page_scrollbar.set)
+        self.page_canvas.grid(row=0, column=0, sticky="nsew")
+        page_scrollbar.grid(row=0, column=1, sticky="ns")
+
+        self.page_host = tk.Frame(self.page_canvas, bg=COLORS["background"])
+        self._page_window = self.page_canvas.create_window(
+            (0, 0), window=self.page_host, anchor="nw",
+        )
+        self.page_canvas.bind("<Configure>", self._resize_page_host)
+        self.page_host.bind("<Configure>", self._update_page_scrollregion)
+        self.page_canvas.bind("<MouseWheel>", self._scroll_page)
         self.page_host.grid_rowconfigure(0, weight=1)
         self.page_host.grid_columnconfigure(0, weight=1)
 
@@ -172,6 +191,16 @@ class MainWindow:
             self.log_container.grid_remove()
             self.log_toggle.configure(text="Afficher  ▸")
 
+    def _resize_page_host(self, event):
+        self.page_canvas.itemconfigure(self._page_window, width=event.width)
+        self.page_canvas.configure(scrollregion=self.page_canvas.bbox("all"))
+
+    def _update_page_scrollregion(self, _event=None):
+        self.page_canvas.configure(scrollregion=self.page_canvas.bbox("all"))
+
+    def _scroll_page(self, event):
+        self.page_canvas.yview_scroll(int(-event.delta / 120), "units")
+
     def _show_page(self, page_key):
         if self._current_page == "filters":
             try:
@@ -181,6 +210,7 @@ class MainWindow:
 
         page = self._pages[page_key]
         page.tkraise()
+        self.page_canvas.yview_moveto(0)
         self._current_page = page_key
         labels = dict(self.PAGES)
         self.page_heading.configure(text=labels[page_key])

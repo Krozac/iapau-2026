@@ -4,36 +4,23 @@ from pathlib import Path
 from threading import Thread
 from queue import Queue, Empty
 
-from core import DatasetExporter
-from core.preprocessing.config import load_config
-from core.filters.gabor import GaborFilter
-from core.filters.lbp import LBPFilter
-from core.filters.structure_tensor import StructureTensorFilter
-from core.filters.laws import LawsTextureFilter
-from core.filters.macro import IridescenceDescriptorFilter, PlanarNormalFilter
-from core.pipelines.macro import MacroSeriesPipeline
-from core.training_dataset import write_combined_dataset_metadata
-
-
-MICRO_FILTERS = {
-    "Gabor": GaborFilter,
-    "LBP": LBPFilter,
-    "Tenseur de structure": StructureTensorFilter,
-    "Lois de Laws": LawsTextureFilter,
-}
-
-MACRO_FILTERS = {
-    "Descripteurs d'iridescence": IridescenceDescriptorFilter,
-    "Estimation de la carte des normales": PlanarNormalFilter,
-}
-
-
 def build_micro_filters(configuration):
-    """Associe les libellés de l?interface aux filtres de traitement."""
+    """Instantiate selected micro filters on demand."""
+    from core.filters.gabor import GaborFilter
+    from core.filters.lbp import LBPFilter
+    from core.filters.structure_tensor import StructureTensorFilter
+    from core.filters.laws import LawsTextureFilter
+
+    micro_filters = {
+        "Gabor": GaborFilter,
+        "LBP": LBPFilter,
+        "Tenseur de structure": StructureTensorFilter,
+        "Lois de Laws": LawsTextureFilter,
+    }
     filters = []
     for display_name, params in configuration.items():
         try:
-            filter_class = MICRO_FILTERS[display_name]
+            filter_class = micro_filters[display_name]
         except KeyError as exc:
             raise ValueError(f"Filtre micro inconnu : {display_name}") from exc
         storage_dtype = params.pop("storage_dtype", "uint8")
@@ -162,7 +149,6 @@ class AnalysisPage(ttk.Frame):
         self.dataset_name.set(dataset_name)
         try:
             config = self.get_filter_configuration()
-            micro_filters = build_micro_filters(config["micro"])
         except Exception as exc:
             messagebox.showerror("Paramètres des filtres", str(exc))
             return
@@ -187,14 +173,24 @@ class AnalysisPage(ttk.Frame):
 
         macro_filter_instances = []
         try:
+            from core.filters.macro import IridescenceDescriptorFilter, PlanarNormalFilter
+            macro_filters = {
+                "Descripteurs d'iridescence": IridescenceDescriptorFilter,
+                "Estimation de la carte des normales": PlanarNormalFilter,
+            }
             for name, params in config["macro"].items():
-                macro_filter_instances.append(MACRO_FILTERS[name](**params))
+                macro_filter_instances.append(macro_filters[name](**params))
         except Exception as exc:
             messagebox.showerror("Paramètres des filtres macro", str(exc))
             return
 
         micro_records = [r for r in selected if r.modality.value == "micro"]
         macro_records = [r for r in selected if r.modality.value == "macro"]
+        try:
+            micro_filters = build_micro_filters(config["micro"]) if micro_records else []
+        except Exception as exc:
+            messagebox.showerror("Paramètres des filtres", str(exc))
+            return
         if not micro_filters and micro_records:
             messagebox.showwarning("Aucun filtre micro", "Activez au moins un filtre micro.")
             return
@@ -217,6 +213,7 @@ class AnalysisPage(ttk.Frame):
         project_root = Path(__file__).resolve().parents[3]
         preprocessing_config_path = project_root / "configs" / "filters.yaml"
         try:
+            from core.preprocessing.config import load_config
             file_config = load_config(preprocessing_config_path)
             roi_config = file_config.get("micro_preprocessing", {}).get("roi_crop", {})
         except FileNotFoundError:
@@ -252,6 +249,10 @@ class AnalysisPage(ttk.Frame):
                 save_png, max_workers, macro_max_dimension,
                 images_root, source_csv, selected_records, roi_config):
         try:
+            from core import DatasetExporter
+            from core.pipelines.macro import MacroSeriesPipeline
+            from core.training_dataset import write_combined_dataset_metadata
+
             micro_result = None
             macro_result = None
             if micro_records:
