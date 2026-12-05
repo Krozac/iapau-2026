@@ -18,7 +18,7 @@
 | <img src="desktop/assets/icons/gallery_icon.svg" alt="Icône Catalogue" width="38"> **Catalogue** | Parcourt les images, filtre par modalité, lot, individu, grossissement, angle d’éclairage et temps de pose, puis sélectionne les images à exporter. |
 | <img src="desktop/assets/icons/filters_icon.svg" alt="Icône Filtres" width="38"> **Filtres** | Active les descripteurs micro et macro et règle leurs paramètres. Les filtres sont configurés séparément pour chaque modalité. |
 | <img src="desktop/assets/icons/analyse_icon.svg" alt="Icône Analyse" width="38"> **Analyse** | Exporte les images sélectionnées et leurs cartes de caractéristiques. Le traitement macro regroupe les acquisitions par échantillon. |
-| <img src="desktop/assets/icons/identify_icon.svg" alt="Icône temporaire Identification" width="38"> **Identification** | Charge un dossier de modèles et prédit la classe, l’ordre et la famille à partir d’une ou plusieurs images micro du même individu. |
+| <img src="desktop/assets/icons/identify_icon.svg" alt="Icône temporaire Identification" width="38"> **Identification** | Charge un dossier de modèles et prédit la classe, l’ordre et la famille à partir d’une ou plusieurs images micro / macro du même individu. |
 
 ## Descripteurs disponibles
 
