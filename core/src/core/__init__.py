@@ -1,5 +1,3 @@
-"""Core image processing package with lazy public exports."""
-
 from importlib import import_module
 
 

@@ -46,6 +46,7 @@ class FiltersPage(ttk.Frame):
         self.log = log
         self.variables = {"micro": {}, "macro": {}}
         self.parameter_vars = {"micro": {}, "macro": {}}
+        self.scroll_areas = []
         self._build()
 
     def _build(self):
@@ -81,6 +82,7 @@ class FiltersPage(ttk.Frame):
         canvas.configure(yscrollcommand=scrollbar.set)
         canvas.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
+        self.scroll_areas.append((canvas, content, scrollbar))
 
         for name, definition in FILTERS[modality].items():
             card = ttk.LabelFrame(content, text=name, padding=10)

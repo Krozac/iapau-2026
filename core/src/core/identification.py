@@ -1,10 +1,3 @@
-"""Experimental inference for the bundled NACRE texture models.
-
-The original training feature code is not part of this repository. These
-measurements follow the feature names stored in the bundles and are marked
-experimental in the UI until they can be compared with the training code.
-"""
-
 from __future__ import annotations
 
 import re
@@ -46,8 +39,8 @@ def _feature_row(image: np.ndarray, filter_name: str, params: dict) -> dict[str,
         values = np.asarray(maps[..., 0])
         bins = int(params.get("points", 8)) + 2
         hist, _ = np.histogram(values, bins=np.arange(bins + 1), range=(0, bins))
-        hist = hist.astype(np.float64) / max(1, hist.sum())
-        for index, value in enumerate(hist):
+        normalized_hist = hist.astype(np.float64) / max(1.0, float(hist.sum()))
+        for index, value in enumerate(normalized_hist):
             row[f"f.clbp8_{index:02d}"] = float(value)
     elif filter_name == "gabor":
         orientations = len(params.get("orientations", (0, np.pi / 4, np.pi / 2, 3 * np.pi / 4)))
@@ -59,9 +52,8 @@ def _feature_row(image: np.ndarray, filter_name: str, params: dict) -> dict[str,
             row[f"f.cgabor_f{frequency_index}_cv"] = float(
                 responses.std(dtype=np.float64) / max(abs(mean), 1e-12)
             )
-            row[f"f.cgabor_f{frequency_index}_aniso"] = float(
-                (orientation_means.max() - orientation_means.min()) / max(abs(mean), 1e-12)
-            )
+            orientation_range = float(orientation_means.max() - orientation_means.min())
+            row[f"f.cgabor_f{frequency_index}_aniso"] = orientation_range / max(abs(mean), 1e-12)
     elif filter_name == "laws":
         names = ("L5", "E5", "S5", "W5", "R5")
         pair_indices = [(a, b, i * len(names) + j)
@@ -96,7 +88,7 @@ def _patches(image: np.ndarray, settings: dict, seed: int):
         )
     rng = np.random.default_rng(seed)
     max_x, max_y = image.shape[1] - width, image.shape[0] - height
-    positions = set()
+    positions: set[tuple[int, int]] = set()
     max_positions = (max_x + 1) * (max_y + 1)
     while len(positions) < min(count, max_positions):
         positions.add((int(rng.integers(max_y + 1)), int(rng.integers(max_x + 1))))
@@ -123,7 +115,7 @@ def image_measurements(path: str | Path, config: dict) -> tuple[str, dict[str, f
 
 
 def predict_individual(paths, bundles, config):
-    """Return per-taxonomy image-vote predictions for one selected individual."""
+
     image_rows = []
     for path in paths:
         magnification, features = image_measurements(path, config)

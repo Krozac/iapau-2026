@@ -1,4 +1,3 @@
-"""Shared visual theme for the NACRE desktop interface."""
 from tkinter import ttk
 
 

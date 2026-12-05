@@ -62,7 +62,6 @@ class LawsTextureFilter(BaseFilter):
 
         gray = gray.astype(np.float32)
 
-        # Remove local average intensity to emphasize texture
         if self.remove_mean:
             local_mean = uniform_filter(
                 gray,

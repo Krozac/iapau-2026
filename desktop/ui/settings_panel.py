@@ -48,7 +48,7 @@ class SettingsPanel(ttk.LabelFrame):
         if path:
             self.csv_path.set(path)
             parent = Path(path).parent
-            # Suggest common layouts, without overriding an explicit choice.
+
             if not self.images_root.get():
                 for candidate in (parent / "Images", parent / "images",
                                   parent / "raw", parent / "Raw"):

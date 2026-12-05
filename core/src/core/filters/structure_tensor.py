@@ -19,7 +19,6 @@ class StructureTensorFilter(BaseFilter):
 
     def apply(self, image):
 
-        # Convert RGB to grayscale
         if image.ndim == 3:
             gray = rgb2gray(image)
 
@@ -56,10 +55,8 @@ class StructureTensorFilter(BaseFilter):
             Axx + Ayy + self.epsilon
         )
 
-        # Gradient energy
         energy = lambda1 + lambda2
 
-        # Encode orientation without angular discontinuities
         orientation_cos = np.cos(2 * theta)
         orientation_sin = np.sin(2 * theta)
 

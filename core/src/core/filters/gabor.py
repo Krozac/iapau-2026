@@ -1,8 +1,3 @@
-"""Efficient multi-scale, multi-orientation Gabor texture filter.
-
-Uses cached complex Gabor kernels and FFT convolution. The complex response
-combines the real and imaginary responses in one convolution per kernel.
-"""
 from functools import lru_cache
 
 import numpy as np
@@ -15,7 +10,7 @@ from .base import BaseFilter
 
 @lru_cache(maxsize=128)
 def _cached_kernel(frequency, theta):
-    # Cache immutable kernels across images processed with the same settings.
+
     kernel = gabor_kernel(float(frequency), theta=float(theta))
     kernel = np.asarray(kernel, dtype=np.complex64)
     kernel.setflags(write=False)
@@ -50,7 +45,7 @@ class GaborFilter(BaseFilter):
 
         maps = []
         for channel in channels:
-            # Keep working precision compact; fftconvolve supports float32/complex64.
+
             channel = np.ascontiguousarray(channel, dtype=np.float32)
             for frequency in self.frequencies:
                 for theta in self.orientations:
@@ -62,7 +57,7 @@ class GaborFilter(BaseFilter):
                         ((pad_y, pad_y), (pad_x, pad_x)),
                         mode="symmetric",
                     )
-                    # Symmetric padding reproduces scipy/skimage's reflect boundary.
+
                     response = fftconvolve(padded, kernel, mode="valid")
                     maps.append(np.abs(response).astype(np.float32, copy=False))
         return np.stack(maps, axis=-1)

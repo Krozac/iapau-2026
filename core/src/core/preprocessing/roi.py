@@ -4,17 +4,7 @@ import numpy as np
 
 
 def crop_micro_roi(image: np.ndarray, config: dict | None = None):
-    """Remove fixed annotation margins from a micro image.
 
-    Config format:
-        enabled: true
-        default: {top: 35, bottom: 45, left: 0, right: 150}
-        by_magnification:
-            "200x200": {top: 35, bottom: 45, left: 0, right: 150}
-
-    Per-magnification values override the defaults. Margins are pixels.
-    Returns (cropped_image, applied_margins).
-    """
     config = dict(config or {})
     if not config.get("enabled", True):
         return image, {"top": 0, "bottom": 0, "left": 0, "right": 0}

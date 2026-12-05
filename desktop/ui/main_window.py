@@ -19,8 +19,7 @@ class MainWindow:
         ("analysis", "Analyse"),
         ("identification", "Identification"),
     )
-    # Keep one editable asset mapping per navigation entry. database_icon.svg
-    # is the current placeholder until dedicated icons are added.
+
     NAV_ICONS = {
         "dataset": "database_icon.svg",
         "browse": "gallery_icon.svg",
@@ -44,7 +43,7 @@ class MainWindow:
         self._build()
 
     def _asset_image(self, filename, size):
-        """Load an SVG as a Tk image when CairoSVG is available; fail gracefully."""
+
         cache_key = (filename, size)
         if cache_key in self._images:
             return self._images[cache_key]
@@ -96,6 +95,7 @@ class MainWindow:
         self.page_canvas.configure(yscrollcommand=page_scrollbar.set)
         self.page_canvas.grid(row=0, column=0, sticky="nsew")
         page_scrollbar.grid(row=0, column=1, sticky="ns")
+        self.page_scrollbar = page_scrollbar
 
         self.page_host = tk.Frame(self.page_canvas, bg=COLORS["background"])
         self._page_window = self.page_canvas.create_window(
@@ -103,11 +103,9 @@ class MainWindow:
         )
         self.page_canvas.bind("<Configure>", self._resize_page_host)
         self.page_host.bind("<Configure>", self._update_page_scrollregion)
-        self.page_canvas.bind("<MouseWheel>", self._scroll_page)
         self.page_host.grid_rowconfigure(0, weight=1)
         self.page_host.grid_columnconfigure(0, weight=1)
 
-        # Create the logger before constructing pages, which receive it by reference.
         self._build_log_area(shell)
 
         self.dataset_page = DatasetPage(self.page_host, self.state, self.log, self._dataset_loaded)
@@ -125,6 +123,9 @@ class MainWindow:
             "analysis": self.analysis_page,
             "identification": self.identification_page,
         }
+        self.root.bind_all("<MouseWheel>", self._on_mousewheel, add="+")
+        self.root.bind_all("<Button-4>", self._on_mousewheel_linux, add="+")
+        self.root.bind_all("<Button-5>", self._on_mousewheel_linux, add="+")
         for page in self._pages.values():
             page.grid(row=0, column=0, sticky="nsew")
 
@@ -218,8 +219,62 @@ class MainWindow:
     def _update_page_scrollregion(self, _event=None):
         self.page_canvas.configure(scrollregion=self.page_canvas.bbox("all"))
 
-    def _scroll_page(self, event):
-        self.page_canvas.yview_scroll(int(-event.delta / 120), "units")
+    @staticmethod
+    def _is_descendant(widget, ancestor):
+        while widget is not None:
+            if widget is ancestor:
+                return True
+            widget = getattr(widget, "master", None)
+        return False
+
+    @staticmethod
+    def _canvas_can_scroll(canvas, units):
+        first, last = canvas.yview()
+        if last - first >= 0.999:
+            return False
+        if units < 0 and first <= 0:
+            return False
+        if units > 0 and last >= 1:
+            return False
+        return True
+
+    def _on_mousewheel(self, event):
+        delta = event.delta
+        if not delta:
+            return None
+        units = -int(delta / 120) if abs(delta) >= 120 else (-1 if delta > 0 else 1)
+        return self._route_mousewheel(event, units)
+
+    def _on_mousewheel_linux(self, event):
+        units = -1 if event.num == 4 else 1
+        return self._route_mousewheel(event, units)
+
+    def _route_mousewheel(self, event, units):
+        widget = self.root.winfo_containing(event.x_root, event.y_root)
+        if widget is None:
+            return None
+
+        in_page = (
+            self._is_descendant(widget, self.page_host)
+            or self._is_descendant(widget, self.page_scrollbar)
+        )
+        if not in_page:
+            return None
+
+        if self._current_page == "filters":
+            for canvas, content, scrollbar in self.filters_page.scroll_areas:
+                inside_area = any(
+                    self._is_descendant(widget, ancestor)
+                    for ancestor in (canvas, content, scrollbar)
+                )
+                if inside_area and self._canvas_can_scroll(canvas, units):
+                    canvas.yview_scroll(units, "units")
+                    return "break"
+
+        if self._canvas_can_scroll(self.page_canvas, units):
+            self.page_canvas.yview_scroll(units, "units")
+            return "break"
+        return None
 
     def _show_page(self, page_key):
         if self._current_page == "filters":

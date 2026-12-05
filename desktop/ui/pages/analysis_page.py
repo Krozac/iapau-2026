@@ -5,7 +5,7 @@ from threading import Thread
 from queue import Queue, Empty
 
 def build_micro_filters(configuration):
-    """Instantiate selected micro filters on demand."""
+
     from core.filters.gabor import GaborFilter
     from core.filters.lbp import LBPFilter
     from core.filters.structure_tensor import StructureTensorFilter
@@ -209,7 +209,7 @@ class AnalysisPage(ttk.Frame):
         self.progress.set("Préparation de l’export du jeu de données…")
         self.state.output_dir = output
         self.state.selected_filters = config
-        # The YAML file is the editable source of truth for preprocessing settings.
+
         project_root = Path(__file__).resolve().parents[3]
         preprocessing_config_path = project_root / "configs" / "filters.yaml"
         try:

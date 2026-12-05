@@ -1,5 +1,3 @@
-"""Write the shared metadata for a combined micro and macro dataset export."""
-
 import csv
 import json
 from datetime import datetime, timezone
@@ -31,14 +29,12 @@ def write_combined_dataset_metadata(
     roi_config=None,
     macro_max_dimension=1600,
 ):
-    """Create one root manifest/config/taxonomy/README for both modalities."""
+
     root = Path(output_dir).resolve()
     root.mkdir(parents=True, exist_ok=True)
     micro_result = micro_result or {"results": [], "failed": 0}
     macro_result = macro_result or {"results": [], "failed": 0}
 
-    # DatasetExporter remains usable on its own; when used as a component here,
-    # its modality-local summary files are replaced by the combined root files.
     micro_dir = root / "micro"
     for name in ("manifest.csv", "taxonomy_mapping.json", "dataset_config.json", "README.txt"):
         path = micro_dir / name

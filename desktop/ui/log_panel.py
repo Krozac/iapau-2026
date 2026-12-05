@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk
 from datetime import datetime
 
-from ui.theme import COLORS, FONT
+from ui.theme import COLORS
 
 
 class LogPanel(ttk.Frame):

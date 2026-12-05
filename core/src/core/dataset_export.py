@@ -1,4 +1,3 @@
-"""Build a self-contained, reproducible training dataset from processed images."""
 from __future__ import annotations
 
 import csv
@@ -36,12 +35,8 @@ def _package_version(package):
 
 
 def _process_micro_record(task):
-    """Top-level process worker; returns metadata only, never feature tensors."""
     index, record, images_root, filters, output_dir, compress, save_visualizations, use_cache, roi_config = task
     try:
-        # Avoid nested BLAS/OpenMP thread pools when each image already has a
-        # dedicated process. threadpoolctl is optional; the pipeline still works
-        # without it.
         try:
             from threadpoolctl import threadpool_limits
             limiter = threadpool_limits(limits=1)
@@ -80,11 +75,6 @@ def _process_micro_record(task):
 
 
 class DatasetExporter:
-    """Process selected micro images and package arrays, labels and provenance.
-
-    The output contains no original challenge images or source CSV. Each NPZ
-    contains its source image array, selected filter maps and per-image metadata.
-    """
 
     FORMAT_VERSION = "1.2"
 

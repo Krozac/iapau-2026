@@ -4,11 +4,6 @@ import numpy as np
 
 
 class BaseSeriesFilter(ABC):
-    """Base interface for filters operating on a complete macro acquisition series.
-
-    Unlike ``BaseFilter`` (one HxW or HxWx3 image), this interface receives
-    a MacroSeries containing multiple images and their acquisition metadata.
-    """
 
     name: str
 

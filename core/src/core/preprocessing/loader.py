@@ -1,4 +1,3 @@
-
 import cv2
 import numpy as np
 import tifffile
@@ -11,11 +10,10 @@ class ImageLoader:
 
     @staticmethod
     def _read(image_path):
-        """Read TIFF pixels without asking OpenCV to parse vendor metadata tags."""
+
         if str(image_path).lower().endswith((".tif", ".tiff")):
             image = tifffile.imread(image_path)
-            # tifffile returns RGB TIFF channels in RGB order. Preserve this
-            # fact for the conversion branches below.
+
             return image, True
         return cv2.imread(image_path, cv2.IMREAD_UNCHANGED), False
 

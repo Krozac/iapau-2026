@@ -77,7 +77,6 @@ class ExcelDatasetLoader:
         if value is None:
             return None
 
-        # Preserve fractions such as 1/4 as strings
         return str(value).strip()
 
     def _build_record(
@@ -107,7 +106,6 @@ class ExcelDatasetLoader:
             / str(filename)
         )
 
-        # The modality is defined by the dossier column
         modality_name = str(dossier).strip().lower()
 
         try:
@@ -191,7 +189,6 @@ class ExcelDatasetLoader:
             engine="openpyxl",
         )
 
-        # Normalise Excel headers
         dataframe.columns = [
             str(column).strip().lower()
             for column in dataframe.columns

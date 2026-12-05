@@ -1,12 +1,9 @@
-"""Per-pixel color and reflectance descriptors across a macro angle series."""
-
 import numpy as np
 
 from .base import BaseSeriesFilter
 
 
 class IridescenceDescriptorFilter(BaseSeriesFilter):
-    """Summarize how RGB reflectance changes over the acquired angles."""
 
     name = "iridescence"
 
@@ -17,8 +14,6 @@ class IridescenceDescriptorFilter(BaseSeriesFilter):
         if len(images) < 2 or len(series.unique_angles) < 2:
             raise ValueError("At least two distinct illumination angles are required")
 
-        # Accumulate one frame at a time to avoid creating full-series
-        # temporaries for large TIFF acquisitions.
         angles = np.deg2rad(np.asarray(series.angles, dtype=np.float32))
         count = len(images)
         shape = images.shape[1:]

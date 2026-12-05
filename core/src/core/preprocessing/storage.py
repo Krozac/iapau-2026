@@ -36,7 +36,6 @@ class FeatureStore:
             np.savez_compressed(file, **arrays) if self.compress else np.savez(file, **arrays)
         temporary_path.replace(output_path)
 
-
     @staticmethod
     def _encode_original(original, source_bit_depth):
         original = np.asarray(original, dtype=np.float32)
@@ -74,7 +73,6 @@ class FeatureStore:
         with self.manifest_path.open("a", encoding="utf-8") as file:
             file.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
 
-
     @staticmethod
     def _encode_feature(value, storage_dtype):
         value = np.asarray(value)
@@ -86,8 +84,6 @@ class FeatureStore:
         if dtype != "uint8":
             raise ValueError(f"Unsupported feature storage dtype: {storage_dtype}")
 
-        # Preserve integer-coded features (such as LBP) exactly; quantize
-        # continuous maps independently per final-axis channel.
         if (np.issubdtype(value.dtype, np.integer) and value.size
                 and value.min() >= 0 and value.max() <= 255):
             return value.astype(np.uint8), {"encoding": "identity"}
@@ -118,7 +114,6 @@ class FeatureStore:
 
         saved_metadata = dict(metadata or {})
 
-        # The loader/pipeline must provide this information.
         source_bit_depth = int(saved_metadata.get("source_bit_depth", 8))
 
         encoded_original = self._encode_original(
@@ -244,7 +239,7 @@ class FeatureStore:
         return self.get_path(source_path).is_file()
 
     def save_visualizations(self, source_path, original, features):
-        """Optional per-channel PNG previews; imported only when called."""
+
         import cv2
 
         source_path = self._safe_relative_path(source_path)
@@ -285,7 +280,7 @@ class FeatureStore:
         return output_dir
 
     def save_montage(self, source_path, original, features):
-        """Optional montage PNG; matplotlib is imported only on demand."""
+
         import matplotlib.pyplot as plt
 
         source_path = self._safe_relative_path(source_path)
@@ -322,7 +317,7 @@ class FeatureStore:
         return output_path
 
     def save_series_visualizations(self, series_id, images, features):
-        """Optional PNG previews for a multi-angle series and its outputs."""
+
         import cv2
 
         series_id = self._safe_relative_path(series_id)

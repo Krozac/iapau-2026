@@ -1,8 +1,6 @@
 from pathlib import Path
 from collections import Counter
 
-from pydantic import ValidationError
-
 from .image_record import ImageRecord
 
 
@@ -119,7 +117,6 @@ class DatasetValidator:
                 + ", ".join(sorted(missing_magnifications))
             )
 
-        # Check macro illumination angles
         found_angles = {
             record.illumination_angle
             for record in macro

@@ -64,8 +64,7 @@ class MicroImagePipeline:
             source_path=record.relative_path,
             store=self.store,
             metadata=metadata,
-            # Existing caches may have been generated before ROI cropping.
-            # Do not reuse them while cropping is enabled.
+
             use_cache=(
                 self.use_cache
                 and not self.roi_config.get("enabled", True)

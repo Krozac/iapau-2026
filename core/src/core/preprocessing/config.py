@@ -2,6 +2,7 @@ from pathlib import Path
 import yaml
 
 from ..filters.gabor import GaborFilter
+from ..filters.base import BaseFilter
 from ..filters.lbp import LBPFilter
 from ..filters.structure_tensor import StructureTensorFilter
 from ..filters.laws import LawsTextureFilter
@@ -18,8 +19,8 @@ def load_config(config_path: str | Path) -> dict:
     return config
 
 
-def build_filters(config: dict) -> list:
-    filters = []
+def build_filters(config: dict) -> list[BaseFilter]:
+    filters: list[BaseFilter] = []
 
     if "gabor" in config:
         filters.append(

@@ -13,7 +13,6 @@ from ..preprocessing.storage import FeatureStore
 
 @dataclass(frozen=True)
 class MacroSeries:
-    """All exposures acquired from one physical macro sample/piece."""
 
     series_id: str
     records: tuple
@@ -29,7 +28,7 @@ class MacroSeries:
 
 
 def _exposure_to_seconds(value):
-    """Parse CSV shutter strings such as '1/30' or numeric seconds."""
+
     if value is None or str(value).strip() == "":
         return np.nan
     if isinstance(value, (int, float)):
@@ -41,7 +40,6 @@ def _exposure_to_seconds(value):
 
 
 class MacroSeriesPipeline:
-    """Process multi-angle macro acquisitions as series, not isolated images."""
 
     def __init__(
         self,
@@ -76,7 +74,7 @@ class MacroSeriesPipeline:
 
     @staticmethod
     def group_records(records):
-        """Group by physical sample; repeated angles are valid exposure brackets."""
+
         groups = {}
         for record in records:
             if record.modality != ImageModality.MACRO:
@@ -87,8 +85,7 @@ class MacroSeriesPipeline:
 
         ordered = {}
         for sample_id, group in groups.items():
-            # Stable, deterministic order: angle, exposure duration, aperture,
-            # then relative path. Unknown acquisition values sort last.
+
             group = sorted(
                 group,
                 key=lambda r: (
@@ -101,8 +98,6 @@ class MacroSeriesPipeline:
                 ),
             )
 
-            # Flag exact duplicate acquisition configurations, but do not reject
-            # repeated angles: those are expected when exposure varies.
             configurations = []
             for record in group:
                 configurations.append((

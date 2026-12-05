@@ -235,7 +235,7 @@ class BrowsePage(ttk.Frame):
             for iid in self.tree.selection()
             if iid in self._records_by_iid
         ]
-        # Keep selections from other modality/filter views too.
+
         visible_ids = {id(record) for record in self._records_by_iid.values()}
         retained = [r for r in self.state.selected_records if id(r) not in visible_ids]
         self.state.selected_records = retained + records

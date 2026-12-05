@@ -1,17 +1,9 @@
-"""Planar photometric normal estimate for macro illumination-angle series."""
-
 import numpy as np
 
 from .base import BaseSeriesFilter
 
 
 class PlanarNormalFilter(BaseSeriesFilter):
-    """Estimate normals under a shared-plane Lambertian lighting assumption.
-
-    The catalog stores one incidence angle per image, but no illumination
-    azimuth. This filter assumes all lights lie in one plane and estimates the
-    two normal components in that plane (the perpendicular component is zero).
-    """
 
     name = "normals"
 
@@ -23,18 +15,13 @@ class PlanarNormalFilter(BaseSeriesFilter):
         if np.unique(angles).size < 3:
             raise ValueError("Normal estimation requires at least three distinct angles")
 
-        # Grayscale luminance is fitted to I = ambient + nx*sin(theta) +
-        # nz*cos(theta). The intercept absorbs ambient illumination. Albedo
-        # cancels when the fitted in-plane vector is normalized.
         radians = np.deg2rad(angles)
         design = np.column_stack((
             np.ones(len(angles)), np.sin(radians), np.cos(radians),
         ))
         if np.linalg.matrix_rank(design) < 3:
             raise ValueError("Illumination angles do not span enough directions for a normal estimate")
-        # The design has only three columns. Compute its pseudoinverse once,
-        # then accumulate each frame into 2D coefficient maps instead of
-        # materializing a flattened stack containing every pixel.
+
         weights = np.linalg.pinv(design)
         height, width = images.shape[1:3]
         coefficients = np.zeros((3, height, width), dtype=np.float32)
