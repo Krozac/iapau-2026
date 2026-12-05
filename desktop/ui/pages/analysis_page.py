@@ -153,24 +153,6 @@ class AnalysisPage(ttk.Frame):
             messagebox.showerror("Paramètres des filtres", str(exc))
             return
 
-        lossy_filters = [
-            f"{image_filter.name}: {image_filter.storage_dtype}"
-            for image_filter in micro_filters
-            if image_filter.name.lower() != "lbp"
-            and getattr(image_filter, "storage_dtype", "float32") in ("uint8", "float16")
-        ]
-        if lossy_filters:
-            warning = (
-                "Certaines cartes de caractéristiques seront enregistrées avec une précision réduite :\n\n"
-                + "\n".join(lossy_filters)
-                + "\n\nuint8 applique une quantification par canal ; float16 "
-                  "utilise une représentation à virgule flottante moins précise. Les deux méthodes "
-                  "entraînent une perte de précision. Les calculs des filtres restent en float32.\n\n"
-                  "Continuer l’export ?"
-            )
-            if not messagebox.askyesno("Précision de stockage réduite", warning, icon="warning"):
-                return
-
         macro_filter_instances = []
         try:
             from core.filters.macro import IridescenceDescriptorFilter, PlanarNormalFilter
@@ -191,6 +173,24 @@ class AnalysisPage(ttk.Frame):
         except Exception as exc:
             messagebox.showerror("Paramètres des filtres", str(exc))
             return
+        lossy_filters = [
+            f"{image_filter.name}: {image_filter.storage_dtype}"
+            for image_filter in micro_filters
+            if image_filter.name.lower() != "lbp"
+            and getattr(image_filter, "storage_dtype", "float32") in ("uint8", "float16")
+        ]
+        if lossy_filters:
+            warning = (
+                "Certaines cartes de caractéristiques seront enregistrées avec une précision réduite :\n\n"
+                + "\n".join(lossy_filters)
+                + "\n\nuint8 applique une quantification par canal ; float16 "
+                  "utilise une représentation à virgule flottante moins précise. Les deux méthodes "
+                  "entraînent une perte de précision. Les calculs des filtres restent en float32.\n\n"
+                  "Continuer l’export ?"
+            )
+            if not messagebox.askyesno("Précision de stockage réduite", warning, icon="warning"):
+                return
+
         if not micro_filters and micro_records:
             messagebox.showwarning("Aucun filtre micro", "Activez au moins un filtre micro.")
             return

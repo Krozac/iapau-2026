@@ -7,6 +7,7 @@ from ui.pages.dataset_page import DatasetPage
 from ui.pages.browse_page import BrowsePage
 from ui.pages.filters_page import FiltersPage
 from ui.pages.analysis_page import AnalysisPage
+from ui.pages.identification_page import IdentificationPage
 from ui.theme import COLORS, FONT, apply_theme
 
 
@@ -16,6 +17,7 @@ class MainWindow:
         ("browse", "Catalogue"),
         ("filters", "Filtres"),
         ("analysis", "Analyse"),
+        ("identification", "Identification"),
     )
     # Keep one editable asset mapping per navigation entry. database_icon.svg
     # is the current placeholder until dedicated icons are added.
@@ -24,6 +26,7 @@ class MainWindow:
         "browse": "gallery_icon.svg",
         "filters": "filters_icon.svg",
         "analysis": "analyse_icon.svg",
+        "identification": "analyse_icon.svg",
     }
 
     def __init__(self, root):
@@ -113,12 +116,14 @@ class MainWindow:
         self.analysis_page = AnalysisPage(
             self.page_host, self.state, self.log, self.filters_page.get_configuration,
         )
+        self.identification_page = IdentificationPage(self.page_host, self.log)
 
         self._pages = {
             "dataset": self.dataset_page,
             "browse": self.browse_page,
             "filters": self.filters_page,
             "analysis": self.analysis_page,
+            "identification": self.identification_page,
         }
         for page in self._pages.values():
             page.grid(row=0, column=0, sticky="nsew")
@@ -255,4 +260,5 @@ class MainWindow:
     def _poll(self):
         self.dataset_page.poll()
         self.analysis_page.poll()
+        self.identification_page.poll()
         self.root.after(100, self._poll)
