@@ -25,7 +25,7 @@ class MainWindow:
         "browse": "gallery_icon.svg",
         "filters": "filters_icon.svg",
         "analysis": "analyse_icon.svg",
-        "identification": "analyse_icon.svg",
+        "identification": "identify_icon.svg",
     }
 
     def __init__(self, root):
