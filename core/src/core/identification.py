@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import re
 from pathlib import Path
 
@@ -19,6 +20,12 @@ FILTER_CLASSES = {
     "structure_tensor": StructureTensorFilter,
     "laws": LawsTextureFilter,
 }
+
+
+def _constructor_parameters(filter_name: str, params: dict) -> dict:
+    accepted = set(inspect.signature(FILTER_CLASSES[filter_name].__init__).parameters)
+    accepted.discard("self")
+    return {key: value for key, value in params.items() if key in accepted}
 
 
 def _magnification(path: Path) -> str:
@@ -69,9 +76,7 @@ def _summarize_map(maps: np.ndarray, filter_name: str, params: dict) -> dict[str
 
 
 def _feature_row(image: np.ndarray, filter_name: str, params: dict) -> dict[str, float]:
-    image_filter = FILTER_CLASSES[filter_name](**{
-        key: value for key, value in params.items() if key != "storage_dtype"
-    })
+    image_filter = FILTER_CLASSES[filter_name](**_constructor_parameters(filter_name, params))
     return _summarize_map(image_filter(image), filter_name, params)
 
 
@@ -120,9 +125,7 @@ def image_measurements(path: str | Path, config: dict) -> tuple[str, dict[str, f
         name, params = item["name"], item["parameters"]
         if name not in FILTER_CLASSES:
             raise ValueError(f"Filtre non pris en charge : {name}")
-        image_filter = FILTER_CLASSES[name](**{
-            key: value for key, value in params.items() if key != "storage_dtype"
-        })
+        image_filter = FILTER_CLASSES[name](**_constructor_parameters(name, params))
         filters.append((name, params, image_filter))
     seed = int(patch_settings.get("random_seed", 42))
     if config.get("filter_maps_before_patching", False):

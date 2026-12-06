@@ -139,8 +139,8 @@
   },
   "patch_extraction": {
     "enabled": true,
-    "patch_width": 256,
-    "patch_height": 256,
+    "patch_width": 192,
+    "patch_height": 192,
     "patch_count": 24,
     "selection": "random_without_replacement",
     "random_seed": 42,

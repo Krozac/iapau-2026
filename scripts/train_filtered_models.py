@@ -18,6 +18,18 @@ PATCH_WIDTH = 256
 PATCH_HEIGHT = 256
 PATCH_COUNT = 24
 RANDOM_SEED = 42
+FILTER_PARAMETERS = {
+    "gabor": {"frequencies", "orientations", "color_mode", "storage_dtype"},
+    "lbp": {"points", "radius", "method", "storage_dtype"},
+    "laws": {"window_size", "remove_mean", "storage_dtype"},
+    "structure_tensor": {"sigma", "storage_dtype"},
+}
+
+
+def _inference_parameters(filter_name: str, params: dict) -> dict:
+    """Keep constructor settings and storage metadata; omit derived filter state."""
+    allowed = FILTER_PARAMETERS[filter_name]
+    return {key: value for key, value in params.items() if key in allowed}
 
 
 def _patch_slices(height: int, width: int):
@@ -181,7 +193,8 @@ def train(dataset: Path, filter_names: list[str], output: Path):
 
         inference = {
             "format": "nacre-model-inference-config", "format_version": "1.0", "model": model_name,
-            "filters": [{"name": name, "parameters": params_by_filter[name]} for name in filter_names],
+            "filters": [{"name": name, "parameters": _inference_parameters(name, params_by_filter[name])}
+                        for name in filter_names],
             "filter_parameters_from": "source dataset_config.json",
             "filter_maps_before_patching": True,
             "image_input": {"modality": "micro", "multiple_images_per_individual": True,
@@ -209,7 +222,8 @@ def train(dataset: Path, filter_names: list[str], output: Path):
         "format": "nacre-training-recap", "created_at": datetime.now(timezone.utc).isoformat(),
         "source_dataset": str(dataset.resolve()), "source_dataset_id": dataset_config.get("dataset_id"),
         "training_images": len(rows), "training_individuals": int(rows["individual_id"].nunique()),
-        "filters": [{"name": name, "parameters": params_by_filter[name]} for name in filter_names],
+        "filters": [{"name": name, "parameters": _inference_parameters(name, params_by_filter[name])}
+                    for name in filter_names],
         "patches_per_image": PATCH_COUNT, "patch_size_px": [PATCH_WIDTH, PATCH_HEIGHT],
         "models": [f"{model_name}_{level}.joblib" for level in LEVELS],
         "inference_config": inference_path.name,
