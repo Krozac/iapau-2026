@@ -2,14 +2,18 @@
   "format": "nacre-model-inference-config",
   "format_version": "1.0",
   "model": "structure_tensor",
-  "filter": {
-    "name": "structure_tensor",
-    "parameters": {
-      "sigma": 1.0,
-      "storage_dtype": "uint8"
+  "filters": [
+    {
+      "name": "structure_tensor",
+      "parameters": {
+        "sigma": 1.0,
+        "epsilon": 1e-08,
+        "storage_dtype": "uint8"
+      }
     }
-  },
-  "filter_parameters_from": "../../configs/filters.yaml",
+  ],
+  "filter_parameters_from": "source dataset_config.json",
+  "filter_maps_before_patching": true,
   "image_input": {
     "modality": "micro",
     "multiple_images_per_individual": true,
@@ -45,5 +49,5 @@
   "software": {
     "protocol_version": 1
   },
-  "model_files_prefix": "tenseur"
+  "model_files_prefix": "structure_tensor"
 }

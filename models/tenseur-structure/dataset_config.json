@@ -1,0 +1,119 @@
+{
+  "format": "nacre-trained-model-dataset",
+  "source_dataset": "C:\\Users\\theog\\Desktop\\iapau-2026\\nacre_training_dataset_tenseur-structure",
+  "source_dataset_id": null,
+  "filters": [
+    "structure_tensor"
+  ],
+  "training_images": 981,
+  "training_individuals": 27,
+  "patches_per_image": 24,
+  "patch_size": [
+    256,
+    256
+  ],
+  "classifiers_by_level_and_magnification": {
+    "classe": {
+      "200x1500": {
+        "feature_count": 5,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      },
+      "200x200": {
+        "feature_count": 5,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      },
+      "200x500": {
+        "feature_count": 5,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      }
+    },
+    "ordre": {
+      "200x1500": {
+        "feature_count": 5,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      },
+      "200x200": {
+        "feature_count": 5,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      },
+      "200x500": {
+        "feature_count": 5,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      }
+    },
+    "famille": {
+      "200x1500": {
+        "feature_count": 5,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      },
+      "200x200": {
+        "feature_count": 5,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      },
+      "200x500": {
+        "feature_count": 5,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      }
+    }
+  }
+}

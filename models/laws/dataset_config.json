@@ -1,69 +1,119 @@
 {
-    "format":  "nacre-training-dataset",
-    "format_version":  "2.0",
-    "created_at":  "2026-12-05T17:47:05.000000+00:00",
-    "modalities":  [
-                       "micro"
-                   ],
-    "counts":  {
-                   "micro_images":  981,
-                   "macro_images":  0,
-                   "macro_series":  0
-               },
-    "failed_count":  {
-                         "micro_images":  0,
-                         "macro_series":  0
-                     },
-    "layout":  {
-                   "micro":  "micro/samples/\u003csource path\u003e.npz (one archive per image)",
-                   "macro":  "macro/series/\u003csample_id\u003e/features.npz (one archive per series)"
-               },
-    "filters":  {
-                    "micro":  {
-                                  "laws":  {
-                                               "window_size":  15,
-                                               "remove_mean":  true,
-                                               "storage_dtype":  "uint8"
-                                           }
-                              },
-                    "macro":  {
-
-                              }
-                },
-    "micro_preprocessing":  {
-                                "roi_crop":  {
-                                                 "enabled":  true,
-                                                 "default":  {
-                                                                 "top":  90,
-                                                                 "bottom":  130,
-                                                                 "left":  0,
-                                                                 "right":  170
-                                                             },
-                                                 "by_magnification":  {
-
-                                                                      }
-                                             }
-                            },
-    "macro_preprocessing":  {
-                                "max_dimension":  1600,
-                                "resize_interpolation":  "area",
-                                "archive_compression":  false
-                            },
-    "taxonomy_fields":  [
-                            "class",
-                            "order",
-                            "family",
-                            "genus",
-                            "species"
-                        ],
-    "taxonomy_mapping_file":  "taxonomy_mapping.json",
-    "manifest_file":  "manifest.csv",
-    "source_csv_name":  "dataset_nacre_train.csv",
-    "software":  {
-                     "python":  "3.15.2",
-                     "numpy":  "2.5.5",
-                     "scikit_image":  "0.26.0",
-                     "tifffile":  "2026.11.26",
-                     "imagecodecs":  "2026.11.11"
-                 }
+  "format": "nacre-trained-model-dataset",
+  "source_dataset": "C:\\Users\\theog\\Desktop\\iapau-2026\\nacre_training_dataset_laws",
+  "source_dataset_id": null,
+  "filters": [
+    "laws"
+  ],
+  "training_images": 981,
+  "training_individuals": 27,
+  "patches_per_image": 24,
+  "patch_size": [
+    256,
+    256
+  ],
+  "classifiers_by_level_and_magnification": {
+    "classe": {
+      "200x1500": {
+        "feature_count": 15,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      },
+      "200x200": {
+        "feature_count": 15,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      },
+      "200x500": {
+        "feature_count": 15,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      }
+    },
+    "ordre": {
+      "200x1500": {
+        "feature_count": 15,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      },
+      "200x200": {
+        "feature_count": 15,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      },
+      "200x500": {
+        "feature_count": 15,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      }
+    },
+    "famille": {
+      "200x1500": {
+        "feature_count": 15,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      },
+      "200x200": {
+        "feature_count": 15,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      },
+      "200x500": {
+        "feature_count": 15,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      }
+    }
+  }
 }

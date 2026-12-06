@@ -2,15 +2,19 @@
   "format": "nacre-model-inference-config",
   "format_version": "1.0",
   "model": "lbp",
-  "filter": {
-    "name": "lbp",
-    "parameters": {
-      "points": 8,
-      "radius": 1,
-      "method": "uniform"
+  "filters": [
+    {
+      "name": "lbp",
+      "parameters": {
+        "points": 8,
+        "radius": 1.0,
+        "method": "uniform",
+        "storage_dtype": "uint8"
+      }
     }
-  },
-  "filter_parameters_from": "../../configs/filters.yaml",
+  ],
+  "filter_parameters_from": "source dataset_config.json",
+  "filter_maps_before_patching": true,
   "image_input": {
     "modality": "micro",
     "multiple_images_per_individual": true,

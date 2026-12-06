@@ -1,0 +1,246 @@
+{
+  "format": "nacre-training-recap",
+  "created_at": "2026-12-06T08:18:51.671138+00:00",
+  "source_dataset": "C:\\Users\\theog\\Desktop\\iapau-2026\\nacre_training_dataset_laws",
+  "source_dataset_id": null,
+  "training_images": 981,
+  "training_individuals": 27,
+  "filters": [
+    {
+      "name": "laws",
+      "parameters": {
+        "window_size": 15,
+        "remove_mean": true,
+        "vectors": {
+          "L5": "[0.0625 0.25   0.375  0.25   0.0625]",
+          "E5": "[-0.16666667 -0.33333334  0.          0.33333334  0.16666667]",
+          "S5": "[-0.25  0.    0.5   0.   -0.25]",
+          "W5": "[-0.16666667  0.33333334  0.         -0.33333334  0.16666667]",
+          "R5": "[ 0.0625 -0.25    0.375  -0.25    0.0625]"
+        },
+        "pairs": [
+          [
+            "L5",
+            "L5"
+          ],
+          [
+            "L5",
+            "E5"
+          ],
+          [
+            "L5",
+            "S5"
+          ],
+          [
+            "L5",
+            "W5"
+          ],
+          [
+            "L5",
+            "R5"
+          ],
+          [
+            "E5",
+            "L5"
+          ],
+          [
+            "E5",
+            "E5"
+          ],
+          [
+            "E5",
+            "S5"
+          ],
+          [
+            "E5",
+            "W5"
+          ],
+          [
+            "E5",
+            "R5"
+          ],
+          [
+            "S5",
+            "L5"
+          ],
+          [
+            "S5",
+            "E5"
+          ],
+          [
+            "S5",
+            "S5"
+          ],
+          [
+            "S5",
+            "W5"
+          ],
+          [
+            "S5",
+            "R5"
+          ],
+          [
+            "W5",
+            "L5"
+          ],
+          [
+            "W5",
+            "E5"
+          ],
+          [
+            "W5",
+            "S5"
+          ],
+          [
+            "W5",
+            "W5"
+          ],
+          [
+            "W5",
+            "R5"
+          ],
+          [
+            "R5",
+            "L5"
+          ],
+          [
+            "R5",
+            "E5"
+          ],
+          [
+            "R5",
+            "S5"
+          ],
+          [
+            "R5",
+            "W5"
+          ],
+          [
+            "R5",
+            "R5"
+          ]
+        ],
+        "storage_dtype": "uint8"
+      }
+    }
+  ],
+  "patches_per_image": 24,
+  "patch_size_px": [
+    256,
+    256
+  ],
+  "models": [
+    "laws_classe.joblib",
+    "laws_ordre.joblib",
+    "laws_famille.joblib"
+  ],
+  "inference_config": "inference_config.json",
+  "classifiers_by_level_and_magnification": {
+    "classe": {
+      "200x1500": {
+        "feature_count": 15,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      },
+      "200x200": {
+        "feature_count": 15,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      },
+      "200x500": {
+        "feature_count": 15,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      }
+    },
+    "ordre": {
+      "200x1500": {
+        "feature_count": 15,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      },
+      "200x200": {
+        "feature_count": 15,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      },
+      "200x500": {
+        "feature_count": 15,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      }
+    },
+    "famille": {
+      "200x1500": {
+        "feature_count": 15,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      },
+      "200x200": {
+        "feature_count": 15,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      },
+      "200x500": {
+        "feature_count": 15,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      }
+    }
+  },
+  "codecarbon": {
+    "emissions_kg_co2eq": 0.0006543003274259678,
+    "csv_file": "codecarbon_20261206T081015Z.csv"
+  }
+}
