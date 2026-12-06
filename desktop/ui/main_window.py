@@ -165,21 +165,35 @@ class MainWindow:
         nav = tk.Frame(parent, bg=COLORS["surface"], padx=20, pady=8,
                        highlightthickness=1, highlightbackground=COLORS["border"])
         nav.grid(row=1, column=0, sticky="ew")
-        for column, (key, label) in enumerate(self.PAGES):
+        workflow_nav = tk.Frame(nav, bg=COLORS["surface"])
+        workflow_nav.pack(side="left", fill="y")
+        identification_nav = tk.Frame(nav, bg=COLORS["surface"])
+        identification_nav.pack(side="right", fill="y")
+
+        def add_button(parent_frame, key, label, side="left"):
             icon = self._asset_image(self.NAV_ICONS[key], 24)
             options = {}
             if icon is not None:
                 options.update(image=icon, compound="left")
             button = tk.Button(
-                nav, text=label,
+                parent_frame, text=label,
                 command=lambda page=key: self._show_page(page),
                 bg=COLORS["surface"], fg=COLORS["muted"], activebackground=COLORS["accent_soft"],
                 activeforeground=COLORS["text"], relief="flat", bd=0, padx=15, pady=9,
                 font=(FONT, 10), cursor="hand2", highlightthickness=0,
                 **options,
             )
-            button.pack(side="left", padx=(0, 5))
+            button.pack(side=side, padx=(0, 5) if side == "left" else (5, 0))
             self._nav_buttons[key] = button
+
+        for key, label in self.PAGES:
+            if key != "identification":
+                add_button(workflow_nav, key, label)
+
+        tk.Frame(
+            identification_nav, bg=COLORS["border"], width=1, height=34,
+        ).pack(side="left", padx=(12, 14), pady=3)
+        add_button(identification_nav, "identification", "Identification")
 
     def _build_log_area(self, parent):
         footer = tk.Frame(parent, bg=COLORS["background"], padx=24)
