@@ -97,13 +97,28 @@ Les scores fournis sont des précisions équilibrées par individu :
 | laws | 0,85 | 0,78 | 0,83 | 0,85 | 0,84 | 0,93 |
 | *hasard* | *0,50* | *0,25* | *0,33* | *0,50* | *0,33* | *0,50* |
 
-Le jeu comptait 27 individus. Une erreur modifie un score d’environ cinq points. Les classes apprises étaient bivalve et gastéropode ; les ordres Lepetellida, Pteriida, Trochida et Veneroida ; les familles Haliotidae, Pteriidae et Veneridae.
+Le jeu comptait 27 individus. Une erreur modifie un score d’environ cinq points.
 
-**Limite importante : ces scores ont été mesurés avec les mesures du code d’entraînement historique** (`modeles_nacre/entrainer.py`). `core/identification.py` calcule certaines mesures différemment. L’écart médian rapporté sur quatre des dix images était :
+**Limite importante : ces scores ont été mesurés sur une version précédente des modèles**, entraînée avec le code historique (`modeles_nacre/entrainer.py`) sur un jeu restreint à 4 ordres (Lepetellida, Pteriida, Trochida, Veneroida) et 3 familles (Haliotidae, Pteriidae, Veneridae). Ils doivent être mesurés à nouveau pour les modèles actuels.
 
-- gabor : 79 % ; les moyennes ne passent pas au logarithme et l’anisotropie est calculée en `(max − min) / moyenne` au lieu de `max / min` ;
-- tenseur : 107 % sur l’énergie et 43 % sur l’orientation ;
-- laws : 8 % ;
-- lbp : 2 %.
+## Modèles actuels
 
-Le vote diffère aussi : le code historique utilise une majorité d’images, tandis que le dépôt fait voter les prédictions des images. Tant que les mesures et la méthode de vote ne sont pas alignées, ces scores ne prédisent pas directement les résultats de l’application, en particulier pour Gabor et tenseur.
+D’après leurs fichiers `training_recap.json`, les quatre modèles du dépôt ont été entraînés sur 27 individus (981 images, 979 pour lbp) et apprennent :
+
+- **classe** : Bivalve, Gasteropode ;
+- **ordre** : Lepetellida, Ostreida, Pectinida, Pteriida, Trochida, Unionoida, Veneroida ;
+- **famille** : Anomiidae, Calliostomatidae, Haliotidae, Margaritiferidae, Pteriidae, Trochidae, Veneridae, ainsi que `Inconnu`, qui est donc une réponse possible du modèle de famille.
+
+Avec 7 ordres et 8 familles, le hasard se situe vers 0,14 pour l’ordre et 0,13 pour la famille.
+
+
+### Consommation à l’entraînement
+
+Relevés CodeCarbon des fichiers `codecarbon_<date>.csv` de chaque dossier :
+
+| Modèle | Durée | Énergie | CO₂ |
+|---|---:|---:|---:|
+| gabor | 417 s | 14,0 Wh | 0,58 g |
+| lbp | 52 s | 1,5 Wh | 0,06 g |
+| tenseur | 145 s | 4,4 Wh | 0,18 g |
+| laws | 512 s | 15,8 Wh | 0,65 g |

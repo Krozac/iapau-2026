@@ -56,11 +56,11 @@ Les cartes continues peuvent être enregistrées en `float32`, `float16` ou `uin
 
 ## Identification avec les modèles fournis
 
-Les dossiers actuels sont `models/gabor`, `models/lbp`, `models/tenseur` et `models/laws`. Chacun contient les trois classifieurs `.joblib` (classe, ordre et famille), un `dataset_config.json` et un `inference_config.json`.
+Les dossiers actuels sont `models/gabor`, `models/lbp`, `models/tenseur-structure` et `models/laws`. Chacun contient les trois classifieurs `.joblib` (classe, ordre et famille), un `dataset_config.json` et un `inference_config.json`.
 
 Dans le panneau **Identification**, chargez l’un de ces dossiers et sélectionnez une ou plusieurs images micro du même individu. Le recadrage et les paramètres du filtre viennent de la configuration du modèle. Le découpage en patches carrés est optionnel et désactivé par défaut ; ses paramètres sont enregistrés dans `inference_config.json`. Les prédictions sous le seuil de confiance configuré sont affichées comme « Je ne sais pas ».
 
-**L’identification est expérimentale.** Le code original qui transformait les filtres en mesures d’entraînement n’est pas inclus dans ce dépôt ; les mesures d’inférence ont été reconstruites à partir des variables attendues par les modèles. Les résultats doivent donc être interprétés et validés avec prudence.
+**L’identification est expérimentale.** Les modèles sont entraînés avec [`scripts/train_filtered_models.py`](scripts/train_filtered_models.py), qui calcule les mêmes mesures que l’application (`core/identification.py`). Le réentraînement, la consommation et les limites des scores sont décrits dans [`models/README.md`](models/README.md). Les résultats doivent être interprétés et validés avec prudence.
 
 ## Installation et lancement
 
