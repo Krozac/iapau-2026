@@ -1,0 +1,147 @@
+{
+  "format": "nacre-training-recap",
+  "created_at": "2026-12-06T07:41:10.335255+00:00",
+  "source_dataset": "C:\\Users\\theog\\Desktop\\iapau-2026\\nacre_training_dataset_gabor",
+  "source_dataset_id": null,
+  "training_images": 981,
+  "training_individuals": 27,
+  "filters": [
+    {
+      "name": "gabor",
+      "parameters": {
+        "frequencies": [
+          0.05,
+          0.15,
+          0.25
+        ],
+        "orientations": [
+          0.0,
+          0.785398,
+          1.570796,
+          2.356194
+        ],
+        "color_mode": "grayscale",
+        "storage_dtype": "uint8"
+      }
+    }
+  ],
+  "patches_per_image": 24,
+  "patch_size_px": [
+    256,
+    256
+  ],
+  "models": [
+    "gabor_classe.joblib",
+    "gabor_ordre.joblib",
+    "gabor_famille.joblib"
+  ],
+  "inference_config": "inference_config.json",
+  "classifiers_by_level_and_magnification": {
+    "classe": {
+      "200x1500": {
+        "feature_count": 9,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      },
+      "200x200": {
+        "feature_count": 9,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      },
+      "200x500": {
+        "feature_count": 9,
+        "classes": [
+          "Bivalve",
+          "Gasteropode"
+        ]
+      }
+    },
+    "ordre": {
+      "200x1500": {
+        "feature_count": 9,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      },
+      "200x200": {
+        "feature_count": 9,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      },
+      "200x500": {
+        "feature_count": 9,
+        "classes": [
+          "Lepetellida",
+          "Ostreida",
+          "Pectinida",
+          "Pteriida",
+          "Trochida",
+          "Unionoida",
+          "Veneroida"
+        ]
+      }
+    },
+    "famille": {
+      "200x1500": {
+        "feature_count": 9,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      },
+      "200x200": {
+        "feature_count": 9,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      },
+      "200x500": {
+        "feature_count": 9,
+        "classes": [
+          "Anomiidae",
+          "Calliostomatidae",
+          "Haliotidae",
+          "Inconnu",
+          "Margaritiferidae",
+          "Pteriidae",
+          "Trochidae",
+          "Veneridae"
+        ]
+      }
+    }
+  },
+  "codecarbon": {
+    "emissions_kg_co2eq": 0.0005815873213246873,
+    "csv_file": "codecarbon_20261206T073410Z.csv"
+  }
+}

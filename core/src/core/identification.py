@@ -28,11 +28,7 @@ def _magnification(path: Path) -> str:
     return re.sub(r"\s+", "", match.group(1))
 
 
-def _feature_row(image: np.ndarray, filter_name: str, params: dict) -> dict[str, float]:
-    image_filter = FILTER_CLASSES[filter_name](**{
-        key: value for key, value in params.items() if key != "storage_dtype"
-    })
-    maps = image_filter(image)
+def _summarize_map(maps: np.ndarray, filter_name: str, params: dict) -> dict[str, float]:
     row: dict[str, float] = {}
 
     if filter_name == "lbp":
@@ -72,9 +68,16 @@ def _feature_row(image: np.ndarray, filter_name: str, params: dict) -> dict[str,
     return row
 
 
-def _patches(image: np.ndarray, settings: dict, seed: int):
+def _feature_row(image: np.ndarray, filter_name: str, params: dict) -> dict[str, float]:
+    image_filter = FILTER_CLASSES[filter_name](**{
+        key: value for key, value in params.items() if key != "storage_dtype"
+    })
+    return _summarize_map(image_filter(image), filter_name, params)
+
+
+def _patch_slices(image: np.ndarray, settings: dict, seed: int):
     if not settings.get("enabled", False):
-        yield image
+        yield (slice(None), slice(None))
         return
     width = int(settings.get("patch_width", 256))
     height = int(settings.get("patch_height", 256))
@@ -93,7 +96,12 @@ def _patches(image: np.ndarray, settings: dict, seed: int):
     while len(positions) < min(count, max_positions):
         positions.add((int(rng.integers(max_y + 1)), int(rng.integers(max_x + 1))))
     for y, x in sorted(positions):
-        yield image[y:y + height, x:x + width]
+        yield (slice(y, y + height), slice(x, x + width))
+
+
+def _patches(image: np.ndarray, settings: dict, seed: int):
+    for y, x in _patch_slices(image, settings, seed):
+        yield image[y, x]
 
 
 def image_measurements(path: str | Path, config: dict) -> tuple[str, dict[str, float]]:
@@ -104,10 +112,34 @@ def image_measurements(path: str | Path, config: dict) -> tuple[str, dict[str, f
     roi["_magnification"] = magnification
     image, _ = crop_micro_roi(image, roi)
     patch_settings = config.get("patch_extraction", {})
-    rows = [
-        _feature_row(patch, config["filter"]["name"], config["filter"]["parameters"])
-        for patch in _patches(image, patch_settings, int(patch_settings.get("random_seed", 42)))
-    ]
+    configured_filters = config.get("filters")
+    if configured_filters is None:
+        configured_filters = [config["filter"]]
+    filters = []
+    for item in configured_filters:
+        name, params = item["name"], item["parameters"]
+        if name not in FILTER_CLASSES:
+            raise ValueError(f"Filtre non pris en charge : {name}")
+        image_filter = FILTER_CLASSES[name](**{
+            key: value for key, value in params.items() if key != "storage_dtype"
+        })
+        filters.append((name, params, image_filter))
+    seed = int(patch_settings.get("random_seed", 42))
+    if config.get("filter_maps_before_patching", False):
+        full_maps = [(name, params, image_filter(image)) for name, params, image_filter in filters]
+        rows = []
+        for y, x in _patch_slices(image, patch_settings, seed):
+            patch_features = {}
+            for name, params, feature_map in full_maps:
+                patch_features.update(_summarize_map(feature_map[y, x], name, params))
+            rows.append(patch_features)
+    else:
+        rows = []
+        for patch in _patches(image, patch_settings, seed):
+            patch_features = {}
+            for name, params, image_filter in filters:
+                patch_features.update(_summarize_map(image_filter(patch), name, params))
+            rows.append(patch_features)
     names = rows[0].keys()
     return magnification, {
         name: float(np.mean([row[name] for row in rows])) for name in names

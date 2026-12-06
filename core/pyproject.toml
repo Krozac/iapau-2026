@@ -20,6 +20,7 @@ dependencies = [
     "pydantic>=2.0",
     "pandas>=2.0",
     "openpyxl>=3.1",
+    "codecarbon",
 ]
 
 [tool.setuptools.packages.find]
