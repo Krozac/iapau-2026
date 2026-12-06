@@ -48,7 +48,7 @@ L’application Identification attend les trois fichiers `.joblib` et `inference
 
 ## Consommation à l’identification
 
-Le relevé ci-dessous compare les quatre modèles présents dans le dépôt et un modèle FFT de référence hors dépôt. Les mêmes dix images micro ont été utilisées pour chacun : elles ont été tirées au hasard avec la graine 0 dans `dataset_etudiants/micro`, couvrent neuf individus et les trois grossissements. Il s’agit des images suivantes :
+Le relevé ci-dessous compare les quatre modèles présents dans le dépôt. Les mêmes dix images micro ont été utilisées pour chacun : elles ont été tirées au hasard avec la graine 0 dans `dataset_etudiants/micro`, couvrent neuf individus et les trois grossissements. Il s’agit des images suivantes :
 
 ```text
 lot18_ind1/P2g_18-1a_4_200x200
@@ -71,7 +71,6 @@ Chaque modèle a tourné dans son propre processus, sur un cœur. La lecture et 
 | lbp | 0,18 s | 0,17 mWh | 2,1 mWh | 0,09 mg | 0,16 Wh / 2,0 Wh | 8 / 0 / 2 |
 | tenseur | 0,18 s | 0,17 mWh | 2,2 mWh | 0,09 mg | 0,16 Wh / 2,2 Wh | 6 / 0 / 4 |
 | laws | 1,09 s | 1,00 mWh | 13,0 mWh | 0,54 mg | 0,98 Wh / 12,8 Wh | 7 / 0 / 3 |
-| *fft (référence hors dépôt)* | *0,11 s* | *0,10 mWh* | *1,7 mWh* | *0,07 mg* | *0,10 Wh / 1,6 Wh* | *6 / 2 / 2* |
 
 Deux estimations d’énergie sont reportées :
 
@@ -79,7 +78,7 @@ Deux estimations d’énergie sont reportées :
 - **CodeCarbon** : sur ce PC Windows, CodeCarbon ne lit pas la consommation électrique réelle du processeur. Il l’estime à partir de la puissance nominale et de la charge, et ajoute la mémoire. Cette estimation était environ 13 fois supérieure à l’estimation CPU × 3,3 W ; le classement des modèles est resté le même.
 - Le CO₂ est calculé par CodeCarbon avec le mix électrique français, environ 41 g CO₂/kWh.
 
-La colonne « juste / je ne sais pas / faux » n’est **pas une mesure de précision** : ces images ont servi à l’entraînement et une image isolée ne représente pas le vote de toutes les images d’un individu. Le FFT est un modèle de référence non inclus dans ce dépôt ; il utilise un code distinct et applique « je ne sais pas » à chaque image.
+La colonne « juste / je ne sais pas / faux » n’est **pas une mesure de précision** : ces images ont servi à l’entraînement et une image isolée ne représente pas le vote de toutes les images d’un individu.
 
 Ces mesures d’inférence sont distinctes du suivi CodeCarbon produit lors d’un réentraînement. Les fichiers `codecarbon_<date>.csv` et `training_recap.json` dans le dossier du modèle entraîné permettent de consulter les valeurs de cet entraînement ; ils ne mesurent pas l’identification.
 
@@ -96,7 +95,6 @@ Les scores fournis sont des précisions équilibrées par individu :
 | lbp | 0,82 | 0,75 | 0,84 | 0,82 | 0,89 | 1,00 |
 | tenseur | 0,82 | 0,67 | 0,79 | 0,78 | 0,69 | 0,93 |
 | laws | 0,85 | 0,78 | 0,83 | 0,85 | 0,84 | 0,93 |
-| *fft (référence hors dépôt)* | *1,00* | *0,92* | *0,95* | *1,00* | *0,94* | *0,93* |
 | *hasard* | *0,50* | *0,25* | *0,33* | *0,50* | *0,33* | *0,50* |
 
 Le jeu comptait 27 individus. Une erreur modifie un score d’environ cinq points. Les classes apprises étaient bivalve et gastéropode ; les ordres Lepetellida, Pteriida, Trochida et Veneroida ; les familles Haliotidae, Pteriidae et Veneridae.
